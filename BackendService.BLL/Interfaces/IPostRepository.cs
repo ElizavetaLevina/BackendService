@@ -16,33 +16,34 @@ namespace BackendService.BLL.Interfaces
         /// <summary>
         /// Получение поста по идентификатору
         /// </summary>
-        /// <param name="postId">идентификатор поста</param>
-        /// <param name="token">токен отмены</param>
-        /// <returns>пост</returns>
+        /// <param name="postId">Идентификатор поста</param>
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Пост</returns>
         Task<PostDTO?> GetPostById(int postId, CancellationToken token = default);
 
         /// <summary>
         /// Удаление поста
         /// </summary>
-        /// <param name="postId">идентификатор поста</param>
-        /// <param name="token">токен отмены</param>
-        /// <returns>удален ли пост</returns>
+        /// <param name="postId">Идентификатор поста</param>
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Удален ли пост</returns>
         Task<bool> DeletePost(int postId, CancellationToken token = default);
 
         /// <summary>
         /// Сохранение поста
         /// </summary>
-        /// <param name="post">пост для сохранения</param>
-        /// <param name="token">токен отмены</param>
-		/// <returns>сохранен ли пост</returns>
+        /// <param name="post">Пост для сохранения</param>
+        /// <param name="userId">Идентификатор пользователя</param>
+		/// <param name="token">Токен отмены</param>
+		/// <returns>Сохранен ли пост</returns>
         Task<bool> SavePost(PostEditDTO post, Guid userId, CancellationToken token = default);
 
 		/// <summary>
 		/// Возвращает идентификатор владельца поста
 		/// </summary>
-		/// <param name="postId">идентификатор поста</param>
-		/// <param name="token">токен отмены</param>
-		/// <returns>идентификатор владельца поста</returns>
+		/// <param name="postId">Идентификатор поста</param>
+		/// <param name="token">Токен отмены</param>
+		/// <returns>Идентификатор владельца поста</returns>
 		Task<Guid?> GetUserIdByPostId(int postId, CancellationToken token = default);
     }
 }

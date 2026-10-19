@@ -21,5 +21,4 @@
         /// <param name="token">Токен отмены</param>
         Task SaveChangesAsync(CancellationToken token = default);
     }
-
 }
