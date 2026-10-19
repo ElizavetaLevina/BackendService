@@ -23,7 +23,7 @@ namespace BackendService.BLL.Interfaces
 		/// <summary>
 		/// Получение поста на модерации по идентификатору
 		/// </summary>
-		/// <param name="postId">Идентификатор поста на модерации</param>
+		/// <param name="postPendingId">Идентификатор поста на модерации</param>
 		/// <param name="token">Токен отмены</param>
 		/// <returns>Пост</returns>
 		Task<PostPendingViewDTO?> GetPostPendingById(int postPendingId, CancellationToken token = default);
@@ -39,8 +39,8 @@ namespace BackendService.BLL.Interfaces
         /// <summary>
         /// Возвращает идентификатор владельца поста, находящегося на модерации
         /// </summary>
-        /// <param name="postPendingId">идентификатор поста на модерации</param>
-        /// <param name="token">токен отмены</param>
+        /// <param name="postPendingId">Идентификатор поста на модерации</param>
+        /// <param name="token">Токен отмены</param>
         /// <returns>Идентификатор владельца поста</returns>
         Task<Guid?> GetUserIdByPostPendingId(int postPendingId, CancellationToken token = default);
 
@@ -49,7 +49,7 @@ namespace BackendService.BLL.Interfaces
         /// </summary>
         /// <param name="postPendingId">Идентификатор поста для удаления</param>
         /// <param name="token">Токен отмены</param>
-        /// <returns>удален ли пост</returns>
+        /// <returns>Удален ли пост</returns>
         Task<bool> DeletePostPending(int postPendingId, CancellationToken token = default);
 
         /// <summary>
@@ -66,7 +66,7 @@ namespace BackendService.BLL.Interfaces
         /// </summary>
         /// <param name="postModeratedEvent">Событие с результатом модерации</param>
         /// <param name="token">Токен отмены</param>
-        /// <returns>обновлен ли результат модерации</returns>
+        /// <returns>Обновлен ли результат модерации</returns>
         Task<bool> UpdateModerationResult(PostModeratedEvent postModeratedEvent, CancellationToken token = default);
 
         /// <summary>
@@ -76,5 +76,14 @@ namespace BackendService.BLL.Interfaces
         /// <param name="token">Токен отмены</param>
         /// <returns>Идентификаторы постов, у которых обновлён статус</returns>
         Task<HashSet<int>> UpdateStatusPublishedPosts(IReadOnlyCollection<int> postPendingIds, CancellationToken token = default);
-	}
+
+        /// <summary>
+        /// Увеличивает счетчик попыток отправления на модерацию
+        /// </summary>
+        /// <param name="postPendingId">Идентификаторы поста</param>
+        /// <param name="maxRetries">Максимальное количество повторов</param>
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Задача инкремента</returns>
+        Task IncrementRetryCount(int postPendingId, int maxRetries = 5, CancellationToken token = default);
+    }
 }

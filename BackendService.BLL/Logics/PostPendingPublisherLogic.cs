@@ -14,7 +14,7 @@ namespace BackendService.BLL.Logics
 		private readonly ILogger<IPostPendingPublisherLogic> _logger = logger;
 		private readonly IMapper _mapper = mapper;
 
-		public async Task PublishMessage(CancellationToken token = default)
+		public async Task<int> PublishMessage(CancellationToken token = default)
 		{
 			var posts = await _postPendingRepository.GetPostsPendingNotPublishedBatch(token);
 			var publishedIds = new List<int>();
@@ -28,6 +28,7 @@ namespace BackendService.BLL.Logics
 				}
 				catch (Exception ex)
 				{
+					await _postPendingRepository.IncrementRetryCount(post.Id, token: token);
 					_logger.LogError(ex, "Не удалось отправить на модерацию пост {PostId}", post.Id);
 				}
 			}
@@ -41,6 +42,8 @@ namespace BackendService.BLL.Logics
 			}
 
 			await _unitOfWork.SaveChangesAsync(token);
+
+			return publishedIds.Count;
 		}
 	}
 }

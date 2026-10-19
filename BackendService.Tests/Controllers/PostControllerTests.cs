@@ -111,7 +111,7 @@ namespace BackendService.Tests.Controllers
             var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
             var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = StatusModerationEnum.Rejected, RejectionReason = "Test reason" };
 
-            await logic.RejectPost(expEvent);
+            await logic.TryRejectPost(expEvent);
 
             var result = await _dbContext.PostsPending.FindAsync(pendingId);
             Assert.NotNull(result);
@@ -143,7 +143,7 @@ namespace BackendService.Tests.Controllers
             var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
             var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = StatusModerationEnum.Approved };
 
-            await logic.ApprovePost(pendingId);
+            await logic.TryApprovePost(pendingId);
 
             var deletedPendingPost = await _dbContext.PostsPending.FindAsync(pendingId);
             Assert.Null(deletedPendingPost);

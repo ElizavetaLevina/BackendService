@@ -102,5 +102,17 @@ namespace BackendService.DAL.Repositories
 
             return postPendingEntities.Select(c => c.Id).ToHashSet();
 		}
-	}
+
+        public async Task IncrementRetryCount(int postPendingId, int maxRetries = 5, CancellationToken token = default)
+        {
+	        var post = await _dbContext.PostsPending.FirstOrDefaultAsync(c => c.Id == postPendingId, token);
+
+	        if (post == null) return;
+
+	        post.RetryCount++;
+
+	        if (post.RetryCount >= maxRetries)
+		        post.Status = StatusModerationEnum.Failed;
+        }
+    }
 }

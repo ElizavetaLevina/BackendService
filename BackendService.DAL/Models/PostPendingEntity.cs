@@ -55,6 +55,11 @@ namespace BackendService.DAL.Models
         public DateTime? DateModerate { get; set; } = null;
 
         /// <summary>
+        /// Количество попыток отправить на модерацию
+        /// </summary>
+        public int RetryCount { get; set; }
+
+        /// <summary>
         /// Множество идентификаторов тегов
         /// </summary>
         public IList<int> TagIds { get; set; } = [];

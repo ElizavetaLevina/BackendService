@@ -107,6 +107,10 @@ namespace BackendService.DAL.Migrations
                     b.Property<string>("RejectionReason")
                         .HasColumnType("text");
 
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("retry_count");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 

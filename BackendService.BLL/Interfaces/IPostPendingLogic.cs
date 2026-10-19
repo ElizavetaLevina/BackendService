@@ -16,7 +16,8 @@ namespace BackendService.BLL.Interfaces
         /// Добавление поста на модерацию
         /// </summary>
         /// <param name="postPending">Пост для добавления</param>
-        /// <param name="token">Токен отмены</param>
+        /// <param name="userId">Идентификатор пользователя</param>
+		/// <param name="token">Токен отмены</param>
         /// <returns>Добавленный пост</returns>
         Task<PostPendingEditDTO> SavePostPending(PostPendingEditDTO postPending, Guid userId, CancellationToken token = default);
 
@@ -25,15 +26,15 @@ namespace BackendService.BLL.Interfaces
         /// </summary>
         /// <param name="postPendingId">Идентификатор поста для удаления</param>
         /// <param name="token">Токен отмены</param>
-        /// <returns>Задача одобрения</returns>
-        Task ApprovePost(int postPendingId, CancellationToken token = default);
+        /// <returns>Результат одобрения</returns>
+        Task<bool> TryApprovePost(int postPendingId, CancellationToken token = default);
 
         /// <summary>
         /// Отклоняет пост после проверки сервисом модерации
         /// </summary>
         /// <param name="postModeratedEvent">Событие с результатом модерации</param>
         /// <param name="token">Токен отмены</param>
-        /// <returns>Задача отклонения</returns>
-        Task RejectPost(PostModeratedEvent postModeratedEvent, CancellationToken token = default);
+        /// <returns>Результат отклонения</returns>
+        Task<bool> TryRejectPost(PostModeratedEvent postModeratedEvent, CancellationToken token = default);
     }
 }

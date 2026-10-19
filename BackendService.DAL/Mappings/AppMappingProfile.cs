@@ -33,12 +33,13 @@ namespace BackendService.DAL.Mappings
                 .ForMember(c => c.StringData, opt => opt.MapFrom(c => Convert.ToBase64String(c.Data)));
 
             CreateMap<PostPendingEditDTO, PostPendingEntity>()
-                .ForMember(d => d.Id, opt => opt.Ignore())
-                .ForMember(d => d.DateCreate, opt => opt.Ignore())
-                .ForMember(d => d.DateModerate, opt => opt.Ignore())
-                .ForMember(d => d.Status, opt => opt.Ignore())
-                .ForMember(d => d.RejectionReason, opt => opt.Ignore())
-                .ForMember(d => d.UserId, opt => opt.Ignore());
+	            .ForMember(d => d.Id, opt => opt.Ignore())
+	            .ForMember(d => d.DateCreate, opt => opt.Ignore())
+	            .ForMember(d => d.DateModerate, opt => opt.Ignore())
+	            .ForMember(d => d.Status, opt => opt.Ignore())
+	            .ForMember(d => d.RejectionReason, opt => opt.Ignore())
+	            .ForMember(d => d.UserId, opt => opt.Ignore())
+	            .ForMember(d => d.RetryCount, opt => opt.Ignore());
 
             CreateMap<PostPendingEntity, PostPendingEditDTO>();
 

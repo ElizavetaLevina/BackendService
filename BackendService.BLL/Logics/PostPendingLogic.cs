@@ -33,39 +33,44 @@ namespace BackendService.BLL.Logics
 			return result ?? throw new NotFoundException($"Пост с ID {postPending.Id} не найден и не может быть отредактирован");
 		}
 
-        public async Task ApprovePost(int postPendingId, CancellationToken token = default)
+        public async Task<bool> TryApprovePost(int postPendingId, CancellationToken token = default)
         {
 			var postPending = await GetPostPendingById(postPendingId, token);
+            
+            if (postPending == null) return false;
+            
 			var post = _mapper.Map<PostEditDTO>(postPending);
 			var saved = await _postRepository.SavePost(post, postPending.UserId, token);
 
-			if (saved == false) throw new NotFoundException($"Пост с ID {postPendingId} не найден и не может быть сохранен");
+			if (saved == false) return false;
 
 			await DeletePostPending(postPending.Id, token);
 
 			await _unitOfWork.SaveChangesAsync(token);
-		}
+			return true;
+        }
 
-        public async Task RejectPost(PostModeratedEvent postModeratedEvent, CancellationToken token = default)
+        public async Task<bool> TryRejectPost(PostModeratedEvent postModeratedEvent, CancellationToken token = default)
         {
 			var updated = await _postPendingRepository.UpdateModerationResult(postModeratedEvent, token);
 
-			if (updated == false) throw new NotFoundException($"Пост {postModeratedEvent.PendingId} не найден при обновлении статуса");
+			if (updated == false) return false;
+			return true;
         }
 
 		/// <summary>
 		/// Получение поста на модерации по идентификатору
 		/// </summary>
-		/// <param name="postId">Идентификатор поста на модерации</param>
+		/// <param name="postPendingId">Идентификатор поста на модерации</param>
 		/// <param name="token">Токен отмены</param>
-		/// <returns><Пост/returns>
-		private async Task<PostPendingViewDTO> GetPostPendingById(int postPendingId, CancellationToken token = default)
+		/// <returns>Пост</returns>
+		private async Task<PostPendingViewDTO?> GetPostPendingById(int postPendingId, CancellationToken token = default)
 		{
 			if (postPendingId <= 0) throw new ValidationException("ID должен быть положительным целым числом");
 
 			var postPending = await _postPendingRepository.GetPostPendingById(postPendingId, token);
 
-			return postPending is null ? throw new NotFoundException($"Пост с ID {postPendingId} не найден") : postPending;
+			return postPending;
 		}
 
 		/// <summary>

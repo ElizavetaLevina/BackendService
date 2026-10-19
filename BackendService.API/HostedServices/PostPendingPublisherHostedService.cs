@@ -29,14 +29,20 @@ namespace BackendService.API.HostedServices
 					using var scope = _serviceProvider.CreateScope();
 					var logic = scope.ServiceProvider.GetRequiredService<IPostPendingPublisherLogic>();
 
-					await logic.PublishMessage(token);
+					var count = await logic.PublishMessage(token);
+
+					if (count == 0)
+						await Task.Delay(TimeSpan.FromSeconds(5), token);
+				}
+				catch (OperationCanceledException) when (token.IsCancellationRequested)
+				{
+					break;
 				}
 				catch (Exception ex)
 				{
 					_logger.LogError(ex, "Ошибка в фоновом процессе публикации");
+                    await Task.Delay(TimeSpan.FromSeconds(5), token);
 				}
-
-				await Task.Delay(TimeSpan.FromSeconds(5), token);
 			}
 		}
 	}

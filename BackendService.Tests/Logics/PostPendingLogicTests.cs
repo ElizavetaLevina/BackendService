@@ -118,7 +118,7 @@ namespace BackendService.Tests.Logics
             _postPendingRepository.Setup(c => c.DeletePostPending(postPendingId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
             _unitOfWork.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()));
 
-            await _postPendingLogic.ApprovePost(postPendingId);
+            await _postPendingLogic.TryApprovePost(postPendingId);
 
             _postPendingRepository.Verify(c => c.GetPostPendingById(postPendingId, It.IsAny<CancellationToken>()), Times.Once);
             _mapper.Verify(c => c.Map<PostEditDTO>(fakeDTO), Times.Once);
@@ -140,7 +140,7 @@ namespace BackendService.Tests.Logics
             _postRepository.Setup(c => c.SavePost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
             _postPendingRepository.Setup(c => c.DeletePostPending(postPendingId, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException());
 
-            await Assert.ThrowsAsync<InvalidOperationException>(async() => await _postPendingLogic.ApprovePost(postPendingId));
+            await Assert.ThrowsAsync<InvalidOperationException>(async() => await _postPendingLogic.TryApprovePost(postPendingId));
 
             _postPendingRepository.Verify(c => c.GetPostPendingById(postPendingId, It.IsAny<CancellationToken>()), Times.Once);
             _mapper.Verify(c => c.Map<PostEditDTO>(fakeDTO), Times.Once);
@@ -156,7 +156,7 @@ namespace BackendService.Tests.Logics
             var fakeDTO = new PostModeratedEvent { PendingId = postPendingId };
             _postPendingRepository.Setup(c => c.UpdateModerationResult(fakeDTO, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-            await _postPendingLogic.RejectPost(fakeDTO);
+            await _postPendingLogic.TryRejectPost(fakeDTO);
 
             _postPendingRepository.Verify(c => c.UpdateModerationResult(fakeDTO, It.IsAny<CancellationToken>()), Times.Once);
         }
@@ -168,7 +168,7 @@ namespace BackendService.Tests.Logics
             var fakeDTO = new PostModeratedEvent { PendingId = postPendingId };
             _postPendingRepository.Setup(c => c.UpdateModerationResult(fakeDTO, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException());
 
-            await Assert.ThrowsAsync<InvalidOperationException>(async() => await _postPendingLogic.RejectPost(fakeDTO));
+            await Assert.ThrowsAsync<InvalidOperationException>(async() => await _postPendingLogic.TryRejectPost(fakeDTO));
 
             _postPendingRepository.Verify(c => c.UpdateModerationResult(fakeDTO, It.IsAny<CancellationToken>()), Times.Once);
         }
