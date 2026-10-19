@@ -18,7 +18,7 @@ namespace BackendService.DAL.Repositories
         {
             return await _mapper.ProjectTo<PostPendingViewDTO>(_dbContext.PostsPending.AsNoTracking()).ToListAsync(token);
         }
-
+        
 		public async Task<List<PostPendingEditDTO>> GetPostsPendingNotPublishedBatch(CancellationToken token = default)
 		{
 			var query = _dbContext.PostsPending.AsNoTracking().Where(c => c.Status == StatusModerationEnum.Pending).Take(BatchSize);
@@ -86,13 +86,10 @@ namespace BackendService.DAL.Repositories
 
             await _dbContext.SaveChangesAsync(token);
 			return true;
-        }
+        }        
 
         public async Task<HashSet<int>> UpdateStatusPublishedPosts(IReadOnlyCollection<int> postPendingIds, CancellationToken token = default)
         {
-            if (postPendingIds.Count == 0)
-                return [];
-
             var postPendingEntities = await _dbContext.PostsPending
                 .Where(c => postPendingIds.Contains(c.Id))
                 .ToListAsync(token);
