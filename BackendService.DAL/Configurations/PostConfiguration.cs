@@ -9,6 +9,8 @@ namespace BackendService.DAL.Configurations
         public void Configure(EntityTypeBuilder<PostEntity> builder)
         {
             builder.HasKey(c => c.Id);
+            
+            builder.ToTable("posts", c => c.HasCheckConstraint("chk_limit_post_text", "char_length(text_post) <= 200000"));
 
             builder
                 .HasMany(c => c.Tags)

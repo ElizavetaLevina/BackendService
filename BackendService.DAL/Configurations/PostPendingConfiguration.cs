@@ -12,6 +12,8 @@ namespace BackendService.DAL.Configurations
 
             builder.HasIndex(c => c.PostId).IsUnique();
 
+            builder.ToTable("posts_pending", c => c.HasCheckConstraint("chk_limit_post_text", "char_length(text_post) <= 200000"));
+
             builder.Property(c => c.DateCreate).HasColumnType("timestamp without time zone");
             builder.Property(c => c.DateModerate).HasColumnType("timestamp without time zone");
         }

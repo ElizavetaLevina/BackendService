@@ -21,7 +21,7 @@ namespace BackendService.API.Configurations
             services.AddDbContext<ApplicationDbContext>(
                 option =>
                 {
-                    option.UseNpgsql(configuration.GetConnectionString(connectionStringName));
+                    option.UseNpgsql(configuration.GetConnectionString(connectionStringName)).UseSnakeCaseNamingConvention();
                 });
         }
     }
