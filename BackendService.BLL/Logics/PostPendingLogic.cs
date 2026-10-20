@@ -7,11 +7,10 @@ using Shared.Contracts.Enum;
 
 namespace BackendService.BLL.Logics
 {
-    public class PostPendingLogic(IPostPendingRepository postPendingRepository, IPostRepository postRepository, IUnitOfWork unitOfWork, IMapper mapper) : IPostPendingLogic
+    public class PostPendingLogic(IPostPendingRepository postPendingRepository, IPostRepository postRepository, IMapper mapper) : IPostPendingLogic
     {
         private readonly IPostPendingRepository _postPendingRepository = postPendingRepository;
         private readonly IPostRepository _postRepository = postRepository;
-        private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IMapper _mapper = mapper;
 
         public async Task<List<PostPendingViewDTO>> GetPostsPending(CancellationToken token = default)
@@ -40,13 +39,11 @@ namespace BackendService.BLL.Logics
             if (postPending == null) return false;
             
 			var post = _mapper.Map<PostEditDTO>(postPending);
-			var saved = await _postRepository.SavePost(post, postPending.UserId, token);
+			var added = await _postRepository.AddPost(post, postPending.UserId, token);
 
-			if (saved == false) return false;
+			if (added == false) return false;
 
 			await DeletePostPending(postPending.Id, token);
-
-			await _unitOfWork.SaveChangesAsync(token);
 			return true;
         }
 

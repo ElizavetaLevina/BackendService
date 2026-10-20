@@ -15,7 +15,6 @@ namespace BackendService.Tests.Logics
         private readonly Mock<IPostPendingRepository> _postPendingRepository;
         private readonly Mock<IPostRepository> _postRepository;
         private readonly Mock<IPublishEndpoint> _publishEndpoint;
-        private readonly Mock<IUnitOfWork> _unitOfWork;
         private readonly Mock<IMapper> _mapper;
         private readonly IPostPendingLogic _postPendingLogic;
 
@@ -24,9 +23,8 @@ namespace BackendService.Tests.Logics
             _postPendingRepository = new Mock<IPostPendingRepository>();
             _postRepository = new Mock<IPostRepository>();
             _publishEndpoint = new Mock<IPublishEndpoint>();
-            _unitOfWork = new Mock<IUnitOfWork>();
             _mapper = new Mock<IMapper>();
-            _postPendingLogic = new PostPendingLogic(_postPendingRepository.Object, _postRepository.Object, _unitOfWork.Object, _mapper.Object);
+            _postPendingLogic = new PostPendingLogic(_postPendingRepository.Object, _postRepository.Object, _mapper.Object);
         }
 
         [Theory]
@@ -114,17 +112,15 @@ namespace BackendService.Tests.Logics
 
             _postPendingRepository.Setup(c => c.GetPostPendingById(postPendingId, It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTO);
             _mapper.Setup(c => c.Map<PostEditDTO>(fakeDTO)).Returns(expectedEvent);
-            _postRepository.Setup(c => c.SavePost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
-            _postPendingRepository.Setup(c => c.DeletePostPending(postPendingId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
-            _unitOfWork.Setup(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()));
+            _postRepository.Setup(c => c.AddPost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+			_postPendingRepository.Setup(c => c.DeletePostPending(postPendingId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
             await _postPendingLogic.TryApprovePost(postPendingId);
 
             _postPendingRepository.Verify(c => c.GetPostPendingById(postPendingId, It.IsAny<CancellationToken>()), Times.Once);
             _mapper.Verify(c => c.Map<PostEditDTO>(fakeDTO), Times.Once);
-            _postRepository.Verify(c => c.SavePost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>()), Times.Once);
+            _postRepository.Verify(c => c.AddPost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>()), Times.Once);
             _postPendingRepository.Verify(c => c.DeletePostPending(postPendingId, It.IsAny<CancellationToken>()), Times.Once);
-            _unitOfWork.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Theory]
@@ -137,16 +133,15 @@ namespace BackendService.Tests.Logics
 
             _postPendingRepository.Setup(c => c.GetPostPendingById(postPendingId, It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTO);
             _mapper.Setup(c => c.Map<PostEditDTO>(fakeDTO)).Returns(expectedEvent);
-            _postRepository.Setup(c => c.SavePost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+            _postRepository.Setup(c => c.AddPost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
             _postPendingRepository.Setup(c => c.DeletePostPending(postPendingId, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException());
 
             await Assert.ThrowsAsync<InvalidOperationException>(async() => await _postPendingLogic.TryApprovePost(postPendingId));
 
             _postPendingRepository.Verify(c => c.GetPostPendingById(postPendingId, It.IsAny<CancellationToken>()), Times.Once);
             _mapper.Verify(c => c.Map<PostEditDTO>(fakeDTO), Times.Once);
-            _postRepository.Verify(c => c.SavePost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>()), Times.Once);
+            _postRepository.Verify(c => c.AddPost(expectedEvent, fakeDTO.UserId, It.IsAny<CancellationToken>()), Times.Once);
             _postPendingRepository.Verify(c => c.DeletePostPending(postPendingId, It.IsAny<CancellationToken>()), Times.Once);
-            _unitOfWork.Verify(c => c.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [Theory]

@@ -1,6 +1,7 @@
 ﻿using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
 using BackendService.DAL.Models;
+using BackendService.DAL.UnitOfWork;
 using BackendService.Tests.Factories;
 using BackendService.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +28,7 @@ namespace BackendService.Tests.Controllers
             _client = factory.CreateClient();
             _dbContext = factory.DbContext;
             _factory = factory;
-        }
+		}
 
         [Fact]
         public async Task GetPosts_WithoutToken_Returns401()
@@ -93,7 +94,7 @@ namespace BackendService.Tests.Controllers
             var token = await KeycloakTokenHelper.GetToken("user-re-test", "user-re-test-pass");
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var post = new PostPendingEditDTO
+			var post = new PostPendingEditDTO
             {
                 Title = "Test",
                 TextPost = "Test"
@@ -109,11 +110,13 @@ namespace BackendService.Tests.Controllers
 
             using var scope = _factory.Services.CreateScope();
             var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
-            var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = StatusModerationEnum.Rejected, RejectionReason = "Test reason" };
+			var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = StatusModerationEnum.Rejected, RejectionReason = "Test reason" };
 
             await logic.TryRejectPost(expEvent);
+			await unitOfWork.SaveChangesAsync();
 
-            var result = await _dbContext.PostsPending.FindAsync(pendingId);
+			var result = await _dbContext.PostsPending.FindAsync(pendingId);
             Assert.NotNull(result);
             Assert.Equal(StatusModerationEnum.Rejected, result.Status);
         }
@@ -141,11 +144,13 @@ namespace BackendService.Tests.Controllers
 
             using var scope = _factory.Services.CreateScope();
             var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
-            var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = StatusModerationEnum.Approved };
+			var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = StatusModerationEnum.Approved };
 
             await logic.TryApprovePost(pendingId);
+			await unitOfWork.SaveChangesAsync();
 
-            var deletedPendingPost = await _dbContext.PostsPending.FindAsync(pendingId);
+			var deletedPendingPost = await _dbContext.PostsPending.FindAsync(pendingId);
             Assert.Null(deletedPendingPost);
 
             var approvedPost = await _dbContext.Posts.FirstOrDefaultAsync(c => c.TextPost == textPost);

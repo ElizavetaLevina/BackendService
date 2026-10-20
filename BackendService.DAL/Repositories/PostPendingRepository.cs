@@ -84,7 +84,6 @@ namespace BackendService.DAL.Repositories
             postPendingEntity.Status = postModeratedEvent.Status;
             postPendingEntity.RejectionReason = postModeratedEvent.RejectionReason;
 
-            await _dbContext.SaveChangesAsync(token);
 			return true;
         }        
 

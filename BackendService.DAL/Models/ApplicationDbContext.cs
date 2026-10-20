@@ -9,6 +9,7 @@ namespace BackendService.DAL.Models
         public DbSet<TagEntity> Tags { get; set; }
         public DbSet<ImageEntity> Images { get; set; }
         public DbSet<PostPendingEntity> PostsPending { get; set; }
+        public DbSet<ProcessedMessage> ProcessedMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -18,6 +19,7 @@ namespace BackendService.DAL.Models
             modelBuilder.ApplyConfiguration(new TagConfiguration());
             modelBuilder.ApplyConfiguration(new ImageConfiguration());
             modelBuilder.ApplyConfiguration(new PostPendingConfiguration());
+            modelBuilder.ApplyConfiguration(new ProcessedMessageConfiguration());
         }
     }
 }

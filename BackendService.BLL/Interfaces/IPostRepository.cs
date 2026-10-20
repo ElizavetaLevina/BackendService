@@ -36,7 +36,7 @@ namespace BackendService.BLL.Interfaces
         /// <param name="userId">Идентификатор пользователя</param>
 		/// <param name="token">Токен отмены</param>
 		/// <returns>Сохранен ли пост</returns>
-        Task<bool> SavePost(PostEditDTO post, Guid userId, CancellationToken token = default);
+        Task<bool> AddPost(PostEditDTO post, Guid userId, CancellationToken token = default);
 
 		/// <summary>
 		/// Возвращает идентификатор владельца поста

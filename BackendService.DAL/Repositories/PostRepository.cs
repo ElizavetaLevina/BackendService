@@ -39,7 +39,7 @@ namespace BackendService.DAL.Repositories
 			return true;
         }
 
-        public async Task<bool> SavePost(PostEditDTO post, Guid userId, CancellationToken token = default)
+        public async Task<bool> AddPost(PostEditDTO post, Guid userId, CancellationToken token = default)
         {
             PostEntity? postEntity;
 

@@ -51,6 +51,7 @@ namespace BackendService.API.Configurations
             services.AddScoped<ITagRepository, TagRepository>();
             services.AddScoped<IImageRepository, ImageRepository>();
             services.AddScoped<IPostPendingRepository, PostPendingRepository>();
+            services.AddScoped<IProcessedMessageRepository, ProcessedMessageRepository>();
 
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -60,6 +61,7 @@ namespace BackendService.API.Configurations
             services.AddScoped<IImageLogic, ImageLogic>();
             services.AddScoped<IPostPendingLogic, PostPendingLogic>();
             services.AddScoped<IPostPendingPublisherLogic, PostPendingPublisherLogic>();
+            services.AddScoped<IProcessedMessageLogic, ProcessedMessageLogic>();
 
 			// Глобальная обработка исключений
 			services.AddExceptionHandler<GlobalExceptionHandler>();
