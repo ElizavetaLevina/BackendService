@@ -20,4 +20,10 @@
     <ProjectReference Include="..\BackendService.Common\BackendService.Common.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="Npgsql">
+      <HintPath>..\..\..\..\.nuget\packages\npgsql\8.0.6\lib\net8.0\Npgsql.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>

@@ -19,13 +19,13 @@ namespace BackendService.BLL.Consumers
             {
 				var result = await _postPendingLogic.TryApprovePost(message.PendingId);
                 if (result == false)
-                    _logger.LogInformation($"Пост с ID {message.PendingId} не найден и не может быть сохранен");
+                    _logger.LogInformation("Пост с ID {PendingId} не найден и не может быть сохранен (MessageId: {MessageId})", message.PendingId, context.MessageId);
             }
             else
             {
                 var result = await _postPendingLogic.TryRejectPost(message);
                 if (result == false)
-                    _logger.LogInformation($"Пост с ID {message.PendingId} не найден при обновлении статуса");
+                    _logger.LogInformation("Пост с ID {PendingId} не найден при обновлении статуса (MessageId: {MessageId})", message.PendingId, context.MessageId);
             }
         }
     }

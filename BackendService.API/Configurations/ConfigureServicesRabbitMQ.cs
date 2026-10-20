@@ -12,7 +12,7 @@ namespace BackendService.API.Configurations
         {
             services.AddMassTransit(c =>
             {
-                c.AddConsumer<PostModeratedEventConsumer>();
+                c.AddConsumer<PostModeratedEventConsumer, PostModeratedEventConsumerDefinition>();
 
                 c.UsingRabbitMq((context, cfg) =>
                 {
@@ -22,14 +22,6 @@ namespace BackendService.API.Configurations
                         x.Username(configuration["RabbitMQ:UserName"]);
                         x.Password(configuration["RabbitMQ:Password"]);
                     });
-
-                    cfg.UseMessageRetry(x =>
-                    {
-                        x.Intervals(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10));
-						x.Handle<NpgsqlException>();
-						x.Handle<TimeoutException>();
-						x.Handle<DbUpdateException>();
-					});
 
                     cfg.ConfigureEndpoints(context);
                 });
