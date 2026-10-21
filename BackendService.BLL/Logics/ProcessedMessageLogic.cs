@@ -15,5 +15,10 @@ namespace BackendService.BLL.Logics
 		{
 			return await _messageRepository.HasMessage(messageId, token);
 		}
+
+		public async Task DeleteMessages(DateTime deleteBefore, CancellationToken token = default)
+		{
+			await _messageRepository.DeleteMessages(deleteBefore, token);
+		}
 	}
 }

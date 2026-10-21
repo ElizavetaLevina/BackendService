@@ -1,4 +1,5 @@
 ﻿using BackendService.API.HostedServices;
+using BackendService.API.Options;
 using BackendService.API.Utils;
 using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
@@ -45,6 +46,7 @@ namespace BackendService.API.Configurations
             });
 
             services.AddHostedService<PostPendingPublisherHostedService>();
+            services.AddHostedService<ProcessedMessagesCleanupService>();
 
             // Репозитории
             services.AddScoped<IPostRepository, PostRepository>();
@@ -63,6 +65,12 @@ namespace BackendService.API.Configurations
             services.AddScoped<IPostPendingPublisherLogic, PostPendingPublisherLogic>();
             services.AddScoped<IProcessedMessageLogic, ProcessedMessageLogic>();
 
+            // Options
+            services.Configure<ProcessedMessagesCleanupOptions>(
+	            configuration.GetSection(ProcessedMessagesCleanupOptions.SectionName));
+            services.Configure<PostPendingPublisherOptions>(
+	            configuration.GetSection(PostPendingPublisherOptions.SectionName));
+            
 			// Глобальная обработка исключений
 			services.AddExceptionHandler<GlobalExceptionHandler>();
             services.AddProblemDetails();

@@ -21,5 +21,10 @@ namespace BackendService.DAL.Repositories
 			if (messageEntity == null) return false;
 			else return true;
 		}
+        
+        public async Task DeleteMessages(DateTime deleteBefore, CancellationToken token = default)
+        {
+	        await _dbContext.ProcessedMessages.Where(c => c.ProcessedAt < deleteBefore).ExecuteDeleteAsync(token);
+        }
 	}
 }
