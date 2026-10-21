@@ -47,6 +47,7 @@ namespace BackendService.API.Configurations
 
             services.AddHostedService<PostPendingPublisherHostedService>();
             services.AddHostedService<ProcessedMessagesCleanupService>();
+            services.AddHostedService<ErrorQueueMonitorService>();
 
             // Репозитории
             services.AddScoped<IPostRepository, PostRepository>();
@@ -70,6 +71,8 @@ namespace BackendService.API.Configurations
 	            configuration.GetSection(ProcessedMessagesCleanupOptions.SectionName));
             services.Configure<PostPendingPublisherOptions>(
 	            configuration.GetSection(PostPendingPublisherOptions.SectionName));
+            services.Configure<ErrorQueueMonitorOptions>(
+	            configuration.GetSection(ErrorQueueMonitorOptions.SectionName));
             
 			// Глобальная обработка исключений
 			services.AddExceptionHandler<GlobalExceptionHandler>();
