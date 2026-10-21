@@ -3,7 +3,7 @@ namespace BackendService.DAL.Models
     /// <summary>
     /// Обработанное сообщение
     /// </summary>
-	public class ProcessedMessage
+	public class ProcessedMessageEntity
 	{
 		/// <summary>
 		/// Уникальный идентификатор

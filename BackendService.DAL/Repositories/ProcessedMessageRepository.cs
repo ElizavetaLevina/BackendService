@@ -10,7 +10,7 @@ namespace BackendService.DAL.Repositories
         
 		public void AddMessage(Guid messageId)
 		{
-			var messageEntity = new ProcessedMessage { MessageId = messageId };
+			var messageEntity = new ProcessedMessageEntity { MessageId = messageId };
 			_dbContext.ProcessedMessages.Add(messageEntity);
 		}
 
