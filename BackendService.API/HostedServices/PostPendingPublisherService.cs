@@ -11,11 +11,11 @@ namespace BackendService.API.HostedServices
 	/// <param name="serviceProvider">Провайдер сервисов для создания scope</param>
 	/// <param name="options">Настройки задержки между итерациями</param>
 	/// <param name="logger">Логгер</param>
-	public class PostPendingPublisherHostedService(IServiceProvider serviceProvider, IOptions<PostPendingPublisherOptions> options, ILogger<PostPendingPublisherHostedService> logger) : BackgroundService
+	public class PostPendingPublisherService(IServiceProvider serviceProvider, IOptions<PostPendingPublisherOptions> options, ILogger<PostPendingPublisherService> logger) : BackgroundService
 	{
 		private readonly IServiceProvider _serviceProvider = serviceProvider;
 		private readonly IOptions<PostPendingPublisherOptions> _options = options;
-		private readonly ILogger<PostPendingPublisherHostedService> _logger = logger;
+		private readonly ILogger<PostPendingPublisherService> _logger = logger;
 
 		/// <summary>
 		/// Основной цикл фонового процесса. Получает батч постов со статусом Pending и отправляет их в очередь модерации.

@@ -1,5 +1,6 @@
 using BackendService.API.Options;
 using Microsoft.Extensions.Options;
+using System.Net;
 using System.Text.Json;
 
 namespace BackendService.API.HostedServices
@@ -42,6 +43,10 @@ namespace BackendService.API.HostedServices
                             if (count > 0)
                                 _logger.LogWarning("В  очереди {QueueName} есть {Count} необработанных сообщений", _options.Value.QueueName, count);
 						}
+					}
+                    else if (response.StatusCode == HttpStatusCode.NotFound)
+					{
+                        _logger.LogInformation("Не существует очереди {QueueName}", _options.Value.QueueName);
 					}
 					else
 					{

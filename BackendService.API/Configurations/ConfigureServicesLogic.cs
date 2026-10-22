@@ -45,7 +45,7 @@ namespace BackendService.API.Configurations
                 return new NewsRepository(apiKey, baseUrl, client);
             });
 
-            services.AddHostedService<PostPendingPublisherHostedService>();
+            services.AddHostedService<PostPendingPublisherService>();
             services.AddHostedService<ProcessedMessagesCleanupService>();
             services.AddHostedService<ErrorQueueMonitorService>();
 
