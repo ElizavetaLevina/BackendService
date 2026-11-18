@@ -10,7 +10,7 @@ namespace BackendService.DAL.Repositories
     {
         private readonly ApplicationDbContext _dbContext = dbContext;
         private readonly IMapper _mapper = mapper;
-        public async Task<List<PostDTO>> GetPosts(int page, int pageSize, CancellationToken token = default)
+        public async Task<PagedResult<PostDTO>> GetPosts(int page, int pageSize, CancellationToken token = default)
         {
             var query = _dbContext.Posts.AsNoTracking()
                 .Where(c => c.Deleted == false)
@@ -18,7 +18,15 @@ namespace BackendService.DAL.Repositories
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize);
 
-            return await _mapper.ProjectTo<PostDTO>(query).ToListAsync(token);
+            var result = new PagedResult<PostDTO>()
+            {
+                Items = await _mapper.ProjectTo<PostDTO>(query).ToListAsync(token),
+                TotalCount = await _dbContext.Posts.AsNoTracking().CountAsync(token),
+                Page = page,
+                PageSize = pageSize
+            };
+
+            return result;
         }
 
         public async Task<PostDTO?> GetPostById(int postId, CancellationToken token = default)

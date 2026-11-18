@@ -5,3 +5,4 @@
 postman/
 dotrush.config.json
 *.csproj.user
+**/launchSettings.json

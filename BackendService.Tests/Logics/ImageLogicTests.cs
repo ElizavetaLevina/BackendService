@@ -1,9 +1,9 @@
 ﻿using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
 using BackendService.Common.DTO;
-using BackendService.Common.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Moq;
+using Shared.Contracts.Exceptions;
 
 namespace BackendService.Tests.Logics
 {

@@ -19,7 +19,7 @@ namespace BackendService.Tests.Controllers
         }
 
         [Fact]
-        public async Task CreateTag_WithAdminRole_Returns200()
+        public async Task CreateTag_WithAdminRole_Returns201()
         {
             var token = await KeycloakTokenHelper.GetToken("admin-test", "admin-test-pass");
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -33,7 +33,7 @@ namespace BackendService.Tests.Controllers
 
             var response = await _client.PostAsync("api/Tag", content);
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
 
         [Fact]

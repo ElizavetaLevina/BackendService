@@ -67,7 +67,7 @@ namespace BackendService.Tests.Controllers
         }
 
         [Fact]
-        public async Task CreatePost_WithEditRole_Returns200()
+        public async Task CreatePost_WithEditRole_Returns201()
         {
             var token = await KeycloakTokenHelper.GetToken("user-re-test", "user-re-test-pass");
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -81,7 +81,7 @@ namespace BackendService.Tests.Controllers
             var content = new StringContent(JsonSerializer.Serialize(post), Encoding.UTF8, "application/json");
 
             var response = await _client.PostAsync("api/Post", content);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
             var result = JsonSerializer.Deserialize<PostPendingEditDTO>(await response.Content.ReadAsStringAsync(), _jsonOptions);
             Assert.NotNull(result);
@@ -106,19 +106,19 @@ namespace BackendService.Tests.Controllers
             var created = JsonSerializer.Deserialize<PostPendingEditDTO>(await response.Content.ReadAsStringAsync(), _jsonOptions);
             var pendingId = created!.Id;
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
             using var scope = _factory.Services.CreateScope();
             var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
 			var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = StatusModerationEnum.Rejected, RejectionReason = "Test reason" };
+			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = ModerationStatusEnum.Rejected, RejectionReason = "Test reason" };
 
             await logic.TryRejectPost(expEvent);
 			await unitOfWork.SaveChangesAsync();
 
 			var result = await _dbContext.PostsPending.FindAsync(pendingId);
             Assert.NotNull(result);
-            Assert.Equal(StatusModerationEnum.Rejected, result.Status);
+            Assert.Equal(ModerationStatusEnum.Rejected, result.Status);
         }
 
         [Fact]
@@ -140,12 +140,12 @@ namespace BackendService.Tests.Controllers
             var created = JsonSerializer.Deserialize<PostPendingEditDTO>(await response.Content.ReadAsStringAsync(), _jsonOptions);
             var pendingId = created!.Id;
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
             using var scope = _factory.Services.CreateScope();
             var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
 			var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = StatusModerationEnum.Approved };
+			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = ModerationStatusEnum.Approved };
 
             await logic.TryApprovePost(pendingId);
 			await unitOfWork.SaveChangesAsync();

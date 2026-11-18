@@ -1,5 +1,6 @@
 ﻿using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
 
@@ -7,9 +8,10 @@ namespace BackendService.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class NewsController(INewsRepository newsService) : ControllerBase
+    [AllowAnonymous]
+    public class NewsController(INewsLogic newsLogic) : ControllerBase
     {
-        private readonly INewsRepository _newsService = newsService;
+        private readonly INewsLogic _newsLogic = newsLogic;
 
         /// <summary>
         /// Получение новостей по параметрам
@@ -24,7 +26,7 @@ namespace BackendService.API.Controllers
         [HttpGet("top-headlines")]
         public async Task<ActionResult<NewsApiResponseDTO>> GetTopHeadlines([FromQuery] TopHeadlinesSourceDTO topHeadlines, CancellationToken token = default)
         {
-            return Ok(await _newsService.GetTopHeadlines(topHeadlines, token));
+            return Ok(await _newsLogic.GetTopHeadlines(topHeadlines, token));
         }
     }
 }

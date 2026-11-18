@@ -1,6 +1,6 @@
 ﻿using BackendService.Common.DTO;
 using BackendService.BLL.Interfaces;
-using BackendService.Common.Exceptions;
+using Shared.Contracts.Exceptions;
 
 namespace BackendService.BLL.Logics
 {
@@ -10,7 +10,7 @@ namespace BackendService.BLL.Logics
 
         private const int MaxPageSize = 100;
 
-        public async Task<List<TagEditDTO>> GetTags(int page, int pageSize, CancellationToken token = default)
+        public async Task<PagedResult<TagEditDTO>> GetTags(int page, int pageSize, CancellationToken token = default)
         {
             if (page < 1) throw new ValidationException("Номер страницы должен быть положительным целым числом");
             if (pageSize < 1) throw new ValidationException("Размер страницы должен быть положительным целым числом");

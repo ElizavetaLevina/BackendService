@@ -39,7 +39,8 @@ namespace BackendService.DAL.Mappings
 	            .ForMember(d => d.Status, opt => opt.Ignore())
 	            .ForMember(d => d.RejectionReason, opt => opt.Ignore())
 	            .ForMember(d => d.UserId, opt => opt.Ignore())
-	            .ForMember(d => d.RetryCount, opt => opt.Ignore());
+	            .ForMember(d => d.RetryCount, opt => opt.Ignore())
+                .ForMember(d => d.MessageStatus, opt => opt.Ignore());
 
             CreateMap<PostPendingEntity, PostPendingEditDTO>();
 

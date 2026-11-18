@@ -9,6 +9,7 @@ namespace BackendService.Tests.Factories
 	public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 	{
 		private ApplicationDbContext? _dbContext;
+		private IServiceScope? _scope;
 
 		public ApplicationDbContext DbContext
 		{
@@ -25,8 +26,8 @@ namespace BackendService.Tests.Factories
 
 		public Task InitializeAsync()
 		{
-			var scope = Services.CreateScope();
-			_dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+			_scope = Services.CreateScope();
+			_dbContext = _scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 			return Task.CompletedTask;
 		}
 
@@ -34,6 +35,7 @@ namespace BackendService.Tests.Factories
 		{
 			if (_dbContext != null)
 				await _dbContext.DisposeAsync();
+			_scope?.Dispose();
 		}
 
 		public ApplicationDbContext GetDbContext()

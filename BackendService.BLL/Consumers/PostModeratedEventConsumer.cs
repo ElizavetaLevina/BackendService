@@ -29,7 +29,7 @@ namespace BackendService.BLL.Consumers
                 return;
             }
             
-            if (message.Status == StatusModerationEnum.Approved)
+            if (message.Status == ModerationStatusEnum.Approved)
             {
 				var result = await _postPendingLogic.TryApprovePost(message.PendingId, context.CancellationToken);
                 if (result == false)

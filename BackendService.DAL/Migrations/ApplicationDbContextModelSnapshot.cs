@@ -123,6 +123,10 @@ namespace BackendService.DAL.Migrations
                         .HasColumnType("integer[]")
                         .HasColumnName("image_ids");
 
+                    b.Property<int>("MessageStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("message_status");
+
                     b.Property<int?>("PostId")
                         .HasColumnType("integer")
                         .HasColumnName("post_id");
@@ -171,7 +175,7 @@ namespace BackendService.DAL.Migrations
                         });
                 });
 
-            modelBuilder.Entity("BackendService.DAL.Models.ProcessedMessage", b =>
+            modelBuilder.Entity("BackendService.DAL.Models.ProcessedMessageEntity", b =>
                 {
                     b.Property<Guid>("MessageId")
                         .ValueGeneratedOnAdd()

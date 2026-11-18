@@ -34,7 +34,7 @@ namespace BackendService.BLL.Interfaces
         /// <param name="postPendingId">Идентификатор поста</param>
         /// <param name="token">Токен отмены</param>
         /// <returns>Статус</returns>
-        Task<StatusModerationEnum?> GetPostPendingStatus(int postPendingId, CancellationToken token = default);
+        Task<ModerationStatusEnum?> GetPostPendingStatus(int postPendingId, CancellationToken token = default);
 
         /// <summary>
         /// Возвращает идентификатор владельца поста, находящегося на модерации

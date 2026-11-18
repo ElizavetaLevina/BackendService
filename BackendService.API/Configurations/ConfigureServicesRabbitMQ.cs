@@ -1,5 +1,6 @@
 ﻿using BackendService.BLL.Consumers;
 using MassTransit;
+using Shared.Contracts.DTO;
 
 namespace BackendService.API.Configurations
 {
@@ -19,7 +20,8 @@ namespace BackendService.API.Configurations
                         x.Username(configuration["RabbitMQ:UserName"]);
                         x.Password(configuration["RabbitMQ:Password"]);
                     });
-
+					cfg.Message<PostSubmittedForModeration>(x => x.SetEntityName("PostSubmittedForModeration"));
+    				cfg.Message<PostModeratedEvent>(x => x.SetEntityName("PostModeratedEvent"));
                     cfg.ConfigureEndpoints(context);
                 });
             })

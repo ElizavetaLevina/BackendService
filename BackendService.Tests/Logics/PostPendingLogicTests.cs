@@ -2,11 +2,11 @@
 using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
 using BackendService.Common.DTO;
-using BackendService.Common.Exceptions;
 using MassTransit;
 using Moq;
 using Shared.Contracts.DTO;
 using Shared.Contracts.Enum;
+using Shared.Contracts.Exceptions;
 
 namespace BackendService.Tests.Logics
 {
@@ -54,9 +54,9 @@ namespace BackendService.Tests.Logics
 
         [Theory]
         [InlineData(-1, -1, null)]
-        [InlineData(1, -1, StatusModerationEnum.Pending)]
-        [InlineData(1, 11, StatusModerationEnum.Pending)]
-        public async Task SavePostPending_InvalidId_ThrowsValidationException(int id, int postId, StatusModerationEnum? status)
+        [InlineData(1, -1, ModerationStatusEnum.Pending)]
+        [InlineData(1, 11, ModerationStatusEnum.Pending)]
+        public async Task SavePostPending_InvalidId_ThrowsValidationException(int id, int postId, ModerationStatusEnum? status)
         {
             var userId = Guid.NewGuid();
             var fakeDTO = new PostPendingEditDTO { Id = id, PostId = postId };
@@ -74,8 +74,8 @@ namespace BackendService.Tests.Logics
 
 		[Theory]
 		[InlineData(0, 1, "11111111-1111-1111-1111-111111111111", "11111111-1111-1111-1111-111111111111", null)]
-		[InlineData(1, 1, "11111111-1111-1111-1111-111111111111", "11111111-1111-1111-1111-111111111111", StatusModerationEnum.Rejected)]
-		public async Task SavePostPending_SavesPost(int id, int postId, string userIdString, string ownerIdString, StatusModerationEnum? status)
+		[InlineData(1, 1, "11111111-1111-1111-1111-111111111111", "11111111-1111-1111-1111-111111111111", ModerationStatusEnum.Rejected)]
+		public async Task SavePostPending_SavesPost(int id, int postId, string userIdString, string ownerIdString, ModerationStatusEnum? status)
 		{
 			var userId = Guid.Parse(userIdString);
 			var ownerId = Guid.Parse(ownerIdString);

@@ -16,6 +16,8 @@ namespace BackendService.API
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
 
+            builder.Services.AddResponseCompression();
+
             ConfigureServicesDatabase.ConfigureServices(builder.Services, config, isInDocker);
             ConfigureServicesLogger.ConfigureServices(builder, isInDocker);
             ConfigureServicesAutoMapper.ConfigureServices(builder.Services);
@@ -31,6 +33,8 @@ namespace BackendService.API
             {
                 ConfigureServicesSwagger.Configure(app, config);
             }
+
+            app.UseResponseCompression();
 
             app.UseExceptionHandler();
 

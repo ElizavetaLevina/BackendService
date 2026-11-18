@@ -1,8 +1,8 @@
 ﻿using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
-using BackendService.Common.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Shared.Contracts.Exceptions;
 
 namespace BackendService.BLL.Logics
 {

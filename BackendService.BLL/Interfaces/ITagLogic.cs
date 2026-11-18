@@ -11,7 +11,7 @@ namespace BackendService.BLL.Interfaces
         /// <param name="pageSize">Размер страницы</param>
         /// <param name="token">Токен отмены</param>
         /// <returns>Список тегов</returns>
-        Task<List<TagEditDTO>> GetTags(int page, int pageSize,CancellationToken token = default);
+        Task<PagedResult<TagEditDTO>> GetTags(int page, int pageSize,CancellationToken token = default);
 
         /// <summary>
         /// Получение тега по идентификатору

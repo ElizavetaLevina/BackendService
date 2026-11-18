@@ -11,7 +11,7 @@ namespace BackendService.DAL.Repositories
         private readonly ApplicationDbContext _dbContext = dbContext;
         private readonly IMapper _mapper = mapper;
 
-        public async Task<List<TagEditDTO>> GetTags(int page, int pageSize, CancellationToken token = default)
+        public async Task<PagedResult<TagEditDTO>> GetTags(int page, int pageSize, CancellationToken token = default)
         {
             var query = _dbContext
                 .Tags.AsNoTracking()
@@ -20,13 +20,23 @@ namespace BackendService.DAL.Repositories
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize);
 
-            return await _mapper.ProjectTo<TagEditDTO>(query).ToListAsync(token);
+            var result = new PagedResult<TagEditDTO>()
+            {
+                Items =  await _mapper.ProjectTo<TagEditDTO>(query).ToListAsync(token),
+                TotalCount = await _dbContext.Tags.AsNoTracking().Where(c => c.Deleted == false).CountAsync(token),
+                Page = page,
+                PageSize = pageSize
+            };
+
+            return result;
         }
 
         public async Task<TagEditDTO?> GetTagById(int tagId, CancellationToken token = default)
         {
-            return await _mapper
-                .ProjectTo<TagEditDTO>(_dbContext.Tags.AsNoTracking().Where(c => c.Id == tagId))
+            return await _mapper.ProjectTo<TagEditDTO>(
+                _dbContext.Tags
+                .AsNoTracking()
+                .Where(c => c.Id == tagId && c.Deleted == false))
                 .FirstOrDefaultAsync(token);
         }
 

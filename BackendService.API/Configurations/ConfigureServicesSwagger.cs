@@ -15,10 +15,12 @@ namespace BackendService.API.Configurations
         /// <param name="configuration">Конфигурация приложения</param>
         public static void ConfigureServices(IServiceCollection services, ConfigurationManager configuration)
         {
-            var authority = configuration["Keycloak:AuthorityLocal"];
+            var authority = configuration["Keycloak:AuthorityLocal"] 
+                            ?? throw new InvalidOperationException("Keycloak:AuthorityLocal не найден в appsettings.json");
 
             var authUrl = $"{authority}/protocol/openid-connect/auth";
             var tokenUrl = $"{authority}/protocol/openid-connect/token";
+            var keycloakScopes = new Dictionary<string, string> { { "openid", "OpenID scope" }, { "profile", "User profile" } };
 
             services.AddSwaggerGen(options =>
             {
@@ -33,11 +35,7 @@ namespace BackendService.API.Configurations
                         {
                             AuthorizationUrl = new Uri(authUrl),
                             TokenUrl = new Uri(tokenUrl),
-                            Scopes = new Dictionary<string, string>
-                            {
-                                { "openid", "OpenID scope" },
-                                { "profile", "User profile" }
-                            }
+                            Scopes = keycloakScopes
                         }
                     }
                 });
@@ -54,7 +52,7 @@ namespace BackendService.API.Configurations
                                 Id = "Keycloak"
                             }
                         },
-                        Array.Empty<string>()
+                        keycloakScopes.Keys.ToArray()
                     }
                 });
 
@@ -82,9 +80,12 @@ namespace BackendService.API.Configurations
             {
                 options.SwaggerEndpoint("/swagger/v1/swagger.json", "BackendService.API v1");
                 options.OAuthClientId(configuration["Keycloak:resource"]);
-                options.OAuthClientSecret(configuration["Keycloak:credentials:secret"]);
                 options.OAuthUsePkce();
                 options.OAuthAppName("BackendService");
+                options.OAuthAdditionalQueryStringParams(new Dictionary<string, string>
+                {
+                    { "prompt", "login" }
+                });
             });
         }
     }

@@ -1,9 +1,9 @@
 ﻿using AutoMapper;
 using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
-using BackendService.Common.Exceptions;
 using Shared.Contracts.DTO;
 using Shared.Contracts.Enum;
+using Shared.Contracts.Exceptions;
 
 namespace BackendService.BLL.Logics
 {
@@ -120,7 +120,7 @@ namespace BackendService.BLL.Logics
         private async Task<bool> IsPostModeration(int postPendingId, CancellationToken token = default)
         {
             var status = await _postPendingRepository.GetPostPendingStatus(postPendingId, token);
-            return status is not null && (status == StatusModerationEnum.Pending || status == StatusModerationEnum.SentForModeration);
+            return status is not null && status == ModerationStatusEnum.Pending;
         }
     }
 }

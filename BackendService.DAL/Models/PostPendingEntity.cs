@@ -42,7 +42,12 @@ namespace BackendService.DAL.Models
         /// <summary>
         /// Статус модерации
         /// </summary>
-        public StatusModerationEnum Status { get; set; } = StatusModerationEnum.Pending;
+        public ModerationStatusEnum Status { get; set; } = ModerationStatusEnum.Pending;
+
+        /// <summary>
+        /// Статус сообщения
+        /// </summary>
+        public MessageStatusEnum MessageStatus {get; set; } = MessageStatusEnum.Pending;
 
         /// <summary>
         /// Причина отклонения

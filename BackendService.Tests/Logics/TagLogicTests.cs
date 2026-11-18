@@ -1,8 +1,8 @@
 ﻿using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
 using BackendService.Common.DTO;
-using BackendService.Common.Exceptions;
 using Moq;
+using Shared.Contracts.Exceptions;
 
 namespace BackendService.Tests.Logics
 {
@@ -20,14 +20,19 @@ namespace BackendService.Tests.Logics
         [Fact]
         public async Task GetTags_ReturnsListOfTags()
         {
-            var fakeDTOs = new List<TagEditDTO> { new() { Id = 1 }, new() { Id = 2 } };
+            var items = new List<TagEditDTO> { new() { Id = 1 }, new() { Id = 2 } };
+            PagedResult<TagEditDTO> fakeDTO = new () 
+            { 
+                Items = items, 
+                TotalCount = items.Count 
+            };
 
-            _tagRepository.Setup(c => c.GetTags(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTOs);
+            _tagRepository.Setup(c => c.GetTags(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTO);
 
             var result = await _tagLogic.GetTags(1, 20);
 
             Assert.NotNull(result);
-            Assert.Equal(fakeDTOs.Count, result.Count);
+            Assert.Equal(fakeDTO.TotalCount, result.TotalCount);
         }
 
         [Theory]

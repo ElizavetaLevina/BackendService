@@ -3,9 +3,11 @@ using BackendService.API.Options;
 using BackendService.API.Utils;
 using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
+using BackendService.BLL.Validators;
 using BackendService.DAL.Repositories;
 using BackendService.DAL.UnitOfWork;
 using DotNetEnv;
+using FluentValidation;
 
 namespace BackendService.API.Configurations
 {
@@ -36,6 +38,7 @@ namespace BackendService.API.Configurations
             services.AddHttpClient("NewsApi", client =>
             {
                 client.DefaultRequestHeaders.Add("User-Agent", "BackendService/1.0");
+                client.Timeout = TimeSpan.FromSeconds(10); 
             });
 
             services.AddSingleton<INewsRepository>(sp =>
@@ -45,6 +48,13 @@ namespace BackendService.API.Configurations
                 return new NewsRepository(apiKey, baseUrl, client);
             });
 
+            // Кэш
+            services.AddMemoryCache();
+
+            //Валидаторы
+            services.AddValidatorsFromAssemblyContaining<TopHeadlinesSourceDTOValidator>();
+
+            // Фоновые сервисы
             services.AddHostedService<PostPendingPublisherService>();
             services.AddHostedService<ProcessedMessagesCleanupService>();
             services.AddHostedService<ErrorQueueMonitorService>();
@@ -65,6 +75,7 @@ namespace BackendService.API.Configurations
             services.AddScoped<IPostPendingLogic, PostPendingLogic>();
             services.AddScoped<IPostPendingPublisherLogic, PostPendingPublisherLogic>();
             services.AddScoped<IProcessedMessageLogic, ProcessedMessageLogic>();
+            services.AddScoped<INewsLogic, NewsLogic>();
 
             // Options
             services.Configure<ProcessedMessagesCleanupOptions>(

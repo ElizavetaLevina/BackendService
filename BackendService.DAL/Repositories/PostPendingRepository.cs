@@ -21,7 +21,7 @@ namespace BackendService.DAL.Repositories
         
 		public async Task<List<PostPendingEditDTO>> GetPostsPendingNotPublishedBatch(CancellationToken token = default)
 		{
-			var query = _dbContext.PostsPending.AsNoTracking().Where(c => c.Status == StatusModerationEnum.Pending).Take(BatchSize);
+			var query = _dbContext.PostsPending.AsNoTracking().Where(c => c.MessageStatus == MessageStatusEnum.Pending).Take(BatchSize);
 
 			return await _mapper.ProjectTo<PostPendingEditDTO>(query).ToListAsync(token);
 		}
@@ -31,7 +31,7 @@ namespace BackendService.DAL.Repositories
             return await _mapper.ProjectTo<PostPendingViewDTO>(_dbContext.PostsPending).AsNoTracking().FirstOrDefaultAsync(c => c.Id == postPendingId, token);
         }
 
-        public async Task<StatusModerationEnum?> GetPostPendingStatus(int postPendingId, CancellationToken token = default)
+        public async Task<ModerationStatusEnum?> GetPostPendingStatus(int postPendingId, CancellationToken token = default)
         {
             return (await _dbContext.PostsPending.AsNoTracking().Where(c => c.Id == postPendingId).Select(c => c.Status).FirstOrDefaultAsync(token));
         }
@@ -67,7 +67,7 @@ namespace BackendService.DAL.Repositories
                 if (postPendingEntity is null) return null;
 
                 _mapper.Map(postPending, postPendingEntity);
-                postPendingEntity.Status = StatusModerationEnum.Pending;
+                postPendingEntity.Status = ModerationStatusEnum.Pending;
                 postPendingEntity.RejectionReason = null;
             }
 
@@ -94,7 +94,7 @@ namespace BackendService.DAL.Repositories
                 .ToListAsync(token);
 
             foreach (var postPendingEntity in postPendingEntities)
-                postPendingEntity.Status = StatusModerationEnum.SentForModeration;
+                postPendingEntity.MessageStatus = MessageStatusEnum.Sent;
 
             return postPendingEntities.Select(c => c.Id).ToHashSet();
 		}
@@ -108,7 +108,7 @@ namespace BackendService.DAL.Repositories
 	        post.RetryCount++;
 
 	        if (post.RetryCount >= maxRetries)
-		        post.Status = StatusModerationEnum.Failed;
+		        post.MessageStatus = MessageStatusEnum.Failed;
         }
     }
 }
