@@ -13,11 +13,6 @@ namespace BackendService.BLL.Logics
         private readonly IPostRepository _postRepository = postRepository;
         private readonly IMapper _mapper = mapper;
 
-        public async Task<List<PostPendingViewDTO>> GetPostsPending(CancellationToken token = default)
-        {
-            return await _postPendingRepository.GetPostsPending(token);
-        }
-
         public async Task<PostPendingEditDTO> SavePostPending(PostPendingEditDTO postPending, Guid userId, CancellationToken token = default)
         {
             if (postPending.Id < 0 || postPending.PostId < 0) throw new ValidationException("ID должен быть положительным целым числом");

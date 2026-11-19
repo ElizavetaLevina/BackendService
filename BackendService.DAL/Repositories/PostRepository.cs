@@ -10,6 +10,7 @@ namespace BackendService.DAL.Repositories
     {
         private readonly ApplicationDbContext _dbContext = dbContext;
         private readonly IMapper _mapper = mapper;
+
         public async Task<PagedResult<PostDTO>> GetPosts(int page, int pageSize, CancellationToken token = default)
         {
             var query = _dbContext.Posts.AsNoTracking()
@@ -21,7 +22,7 @@ namespace BackendService.DAL.Repositories
             var result = new PagedResult<PostDTO>()
             {
                 Items = await _mapper.ProjectTo<PostDTO>(query).ToListAsync(token),
-                TotalCount = await _dbContext.Posts.AsNoTracking().CountAsync(token),
+                TotalCount = await _dbContext.Posts.AsNoTracking().Where(c => c.Deleted == false).CountAsync(token),
                 Page = page,
                 PageSize = pageSize
             };
@@ -31,20 +32,21 @@ namespace BackendService.DAL.Repositories
 
         public async Task<PostDTO?> GetPostById(int postId, CancellationToken token = default)
         {
-            return await _mapper.ProjectTo<PostDTO>(_dbContext.Posts.AsNoTracking().Where(c => c.Id == postId)).FirstOrDefaultAsync(token);
+            return await _mapper.ProjectTo<PostDTO>(
+                _dbContext.Posts
+                .AsNoTracking()
+                .Where(c => c.Id == postId && c.Deleted == false))
+                .FirstOrDefaultAsync(token);
         }
 
         public async Task<bool> DeletePost(int postId, CancellationToken token = default)
         {
-            var postEntity = await _dbContext.Posts.Include(p => p.Tags).Include(p => p.Images).FirstOrDefaultAsync(p => p.Id == postId, token);
+            var result = await _dbContext.Posts
+                .Where(c => c.Id == postId)
+                .ExecuteUpdateAsync(c => c
+                    .SetProperty(x => x.Deleted, true), token);
 
-			if (postEntity == null) return false;
-
-            postEntity.Tags.Clear();
-            postEntity.Images?.Clear();
-            postEntity.Deleted = true;
-            await _dbContext.SaveChangesAsync(token);
-			return true;
+            return result != 0;
         }
 
         public async Task<bool> AddPost(PostEditDTO post, Guid userId, CancellationToken token = default)
@@ -58,7 +60,7 @@ namespace BackendService.DAL.Repositories
 				if (postEntity == null) return false;
 
                 _mapper.Map(post, postEntity);
-                postEntity.Tags = await _dbContext.Tags.Where(c => post.Tags.Contains(c.Id)).ToListAsync(token);
+                postEntity.Tags = await _dbContext.Tags.Where(c => post.Tags.Contains(c.Id) && c.Deleted == false).ToListAsync(token);
                 postEntity.Images = await _dbContext.Images.Where(c => post.Images.Contains(c.Id)).ToListAsync(token);
                 postEntity.DateUpdate = DateTime.Now;
             }
@@ -67,16 +69,21 @@ namespace BackendService.DAL.Repositories
                 postEntity = _mapper.Map<PostEntity>(post);
                 postEntity.DateCreate = DateTime.Now;
                 postEntity.UserId = userId;
-                postEntity.Tags = await _dbContext.Tags.Where(c => post.Tags.Contains(c.Id)).ToListAsync(token);
+                postEntity.Tags = await _dbContext.Tags.Where(c => post.Tags.Contains(c.Id) && c.Deleted == false).ToListAsync(token);
 
                 _dbContext.Posts.Add(postEntity);
             }
+            await _dbContext.SaveChangesAsync(token);
 			return true;
         }
 
         public async Task<Guid?> GetUserIdByPostId(int postId, CancellationToken token = default)
         {
-            return (await _dbContext.Posts.AsNoTracking().Where(c => c.Id == postId).Select(c => c.UserId).FirstOrDefaultAsync(token));
+            return await _dbContext.Posts
+                .AsNoTracking()
+                .Where(c => c.Id == postId)
+                .Select(c => (Guid?)c.UserId)
+                .FirstOrDefaultAsync(token);
         }
     }
 }

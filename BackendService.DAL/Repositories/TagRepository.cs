@@ -42,15 +42,12 @@ namespace BackendService.DAL.Repositories
 
         public async Task<bool> DeleteTag(int tagId, CancellationToken token = default)
         {
-            var postEntity = await _dbContext.Tags.Include(p => p.Posts).FirstOrDefaultAsync(p => p.Id == tagId, token);
+            var result = await _dbContext.Tags
+                .Where(c => c.Id == tagId)
+                .ExecuteUpdateAsync(c => c
+                    .SetProperty(x => x.Deleted, true), token);
 
-            if (postEntity == null)
-                return false;
-
-            postEntity.Posts.Clear();
-            postEntity.Deleted = true;
-            await _dbContext.SaveChangesAsync(token);
-            return true;
+            return result != 0;
         }
 
         public async Task<TagEditDTO?> SaveTag(TagEditDTO tag, CancellationToken token = default)

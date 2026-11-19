@@ -29,21 +29,22 @@ namespace BackendService.BLL.Consumers
                 return;
             }
             
-            if (message.Status == ModerationStatusEnum.Approved)
+            await _unitOfWork.ExecuteInTransactionAsync(async() =>
             {
-				var result = await _postPendingLogic.TryApprovePost(message.PendingId, context.CancellationToken);
-                if (result == false)
-                    _logger.LogInformation("Пост с ID {PendingId} не найден и не может быть сохранен (MessageId: {MessageId})", message.PendingId, context.MessageId);
-            }
-            else
-            {
-                var result = await _postPendingLogic.TryRejectPost(message, context.CancellationToken);
-                if (result == false)
-                    _logger.LogInformation("Пост с ID {PendingId} не найден при обновлении статуса (MessageId: {MessageId})", message.PendingId, context.MessageId);
-            }
-
-            _messageLogic.AddMessage(context.MessageId.Value);
-			await _unitOfWork.SaveChangesAsync(context.CancellationToken);
+                if (message.Status == ModerationStatusEnum.Approved)
+                {
+                    var result = await _postPendingLogic.TryApprovePost(message.PendingId, context.CancellationToken);
+                    if (result == false)
+                        _logger.LogInformation("Пост с ID {PendingId} не найден и не может быть сохранен (MessageId: {MessageId})", message.PendingId, context.MessageId);
+                }
+                else
+                {
+                    var result = await _postPendingLogic.TryRejectPost(message, context.CancellationToken);
+                    if (result == false)
+                        _logger.LogInformation("Пост с ID {PendingId} не найден при обновлении статуса (MessageId: {MessageId})", message.PendingId, context.MessageId);
+                }
+                await _messageLogic.AddMessage(context.MessageId.Value, context.CancellationToken);
+            }, context.CancellationToken);
         }
     }
 }

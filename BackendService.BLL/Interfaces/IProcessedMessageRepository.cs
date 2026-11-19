@@ -6,7 +6,9 @@ namespace BackendService.BLL.Interfaces
         /// Сохранение сообщения
         /// </summary>
         /// <param name="messageId">Идентификатор сообщения</param>
-		void AddMessage(Guid messageId);
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Задача сохранения</returns>
+		Task AddMessage(Guid messageId,CancellationToken token = default);
 
         /// <summary>
         /// Проверка, обработано ли сообщение

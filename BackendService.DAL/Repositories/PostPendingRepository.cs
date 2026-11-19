@@ -13,42 +13,48 @@ namespace BackendService.DAL.Repositories
         private readonly ApplicationDbContext _dbContext = dbContext;
         private readonly IMapper _mapper = mapper;
         private const int BatchSize = 50;
-
-        public async Task<List<PostPendingViewDTO>> GetPostsPending(CancellationToken token = default)
-        {
-            return await _mapper.ProjectTo<PostPendingViewDTO>(_dbContext.PostsPending.AsNoTracking()).ToListAsync(token);
-        }
         
 		public async Task<List<PostPendingEditDTO>> GetPostsPendingNotPublishedBatch(CancellationToken token = default)
 		{
-			var query = _dbContext.PostsPending.AsNoTracking().Where(c => c.MessageStatus == MessageStatusEnum.Pending).Take(BatchSize);
+			var query = _dbContext.PostsPending
+                .AsNoTracking()
+                .Where(c => c.MessageStatus == MessageStatusEnum.Pending)
+                .OrderBy(c => c.Id)
+                .Take(BatchSize);
 
 			return await _mapper.ProjectTo<PostPendingEditDTO>(query).ToListAsync(token);
 		}
 
 		public async Task<PostPendingViewDTO?> GetPostPendingById(int postPendingId, CancellationToken token = default)
         {
-            return await _mapper.ProjectTo<PostPendingViewDTO>(_dbContext.PostsPending).AsNoTracking().FirstOrDefaultAsync(c => c.Id == postPendingId, token);
+            return await _mapper.ProjectTo<PostPendingViewDTO>(
+                _dbContext.PostsPending.AsNoTracking()
+            ).FirstOrDefaultAsync(c => c.Id == postPendingId, token);
         }
 
         public async Task<ModerationStatusEnum?> GetPostPendingStatus(int postPendingId, CancellationToken token = default)
         {
-            return (await _dbContext.PostsPending.AsNoTracking().Where(c => c.Id == postPendingId).Select(c => c.Status).FirstOrDefaultAsync(token));
+            return await _dbContext.PostsPending
+                .AsNoTracking()
+                .Where(c => c.Id == postPendingId)
+                .Select(c => (ModerationStatusEnum?)c.Status).FirstOrDefaultAsync(token);
         }
 
         public async Task<Guid?> GetUserIdByPostPendingId(int postPendingId, CancellationToken token = default)
         {
-            return (await _dbContext.PostsPending.AsNoTracking().Where(c => c.Id == postPendingId).Select(c => c.UserId).FirstOrDefaultAsync(token));
+            return await _dbContext.PostsPending
+                .AsNoTracking()
+                .Where(c => c.Id == postPendingId)
+                .Select(c => (Guid?)c.UserId).FirstOrDefaultAsync(token);
         }
 
         public async Task<bool> DeletePostPending(int postPendingId, CancellationToken token = default)
         {
-			var postPending = await _dbContext.PostsPending.FirstOrDefaultAsync(c => c.Id == postPendingId, token);
+            var result = await _dbContext.PostsPending
+                .Where(c => c.Id == postPendingId)
+                .ExecuteDeleteAsync(token);
 
-			if (postPending == null) return false;
-
-			_dbContext.PostsPending.Remove(postPending);
-			return true;
+            return result != 0;
         }
 
         public async Task<PostPendingEditDTO?> SavePostPending(PostPendingEditDTO postPending, Guid userId, CancellationToken token = default)
@@ -77,38 +83,46 @@ namespace BackendService.DAL.Repositories
 
         public async Task<bool> UpdateModerationResult(PostModeratedEvent postModeratedEvent, CancellationToken token = default)
         {
-            PostPendingEntity? postPendingEntity = await _dbContext.PostsPending.FirstOrDefaultAsync(c => c.Id == postModeratedEvent.PendingId, token);
+            var result = await _dbContext.PostsPending
+                .Where(c => c.Id == postModeratedEvent.PendingId)
+                .ExecuteUpdateAsync(c => c
+                    .SetProperty(x => x.Status, postModeratedEvent.Status)
+                    .SetProperty(x => x.RejectionReason, postModeratedEvent.RejectionReason), token);
 
-			if (postPendingEntity == null) return false;
-
-            postPendingEntity.Status = postModeratedEvent.Status;
-            postPendingEntity.RejectionReason = postModeratedEvent.RejectionReason;
-
-			return true;
+            return result != 0;
         }        
 
         public async Task<HashSet<int>> UpdateStatusPublishedPosts(IReadOnlyCollection<int> postPendingIds, CancellationToken token = default)
         {
-            var postPendingEntities = await _dbContext.PostsPending
+            var foundIds = await _dbContext.PostsPending
+                .AsNoTracking()
                 .Where(c => postPendingIds.Contains(c.Id))
+                .Select(c => c.Id)
                 .ToListAsync(token);
 
-            foreach (var postPendingEntity in postPendingEntities)
-                postPendingEntity.MessageStatus = MessageStatusEnum.Sent;
+            if (foundIds.Count > 0)
+            {
+                await _dbContext.PostsPending
+                    .Where(c => foundIds.Contains(c.Id))
+                    .ExecuteUpdateAsync(c => c
+                        .SetProperty(x => x.MessageStatus, MessageStatusEnum.Sent), token);
+            }
 
-            return postPendingEntities.Select(c => c.Id).ToHashSet();
+            return foundIds.ToHashSet();
 		}
 
         public async Task IncrementRetryCount(int postPendingId, int maxRetries = 5, CancellationToken token = default)
         {
-	        var post = await _dbContext.PostsPending.FirstOrDefaultAsync(c => c.Id == postPendingId, token);
-
-	        if (post == null) return;
-
-	        post.RetryCount++;
-
-	        if (post.RetryCount >= maxRetries)
-		        post.MessageStatus = MessageStatusEnum.Failed;
+            await _dbContext.PostsPending
+                .Where(c => c.Id == postPendingId)
+                .ExecuteUpdateAsync(c => c
+                    .SetProperty(x => x.RetryCount, x => x.RetryCount + 1)
+                    .SetProperty(
+                        x => x.MessageStatus, 
+                        x => x.RetryCount + 1 >= maxRetries 
+                            ? MessageStatusEnum.Failed 
+                            : x.MessageStatus
+                    ), token);
         }
     }
 }

@@ -95,6 +95,13 @@ namespace BackendService.DAL.Migrations
                     b.HasKey("Id")
                         .HasName("pk_posts");
 
+                    b.HasIndex("Id")
+                        .HasDatabaseName("ix_posts_id")
+                        .HasFilter("deleted = false");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_posts_user_id");
+
                     b.ToTable("posts", null, t =>
                         {
                             t.HasCheckConstraint("chk_limit_post_text", "char_length(text_post) <= 200000");
@@ -165,6 +172,9 @@ namespace BackendService.DAL.Migrations
                     b.HasKey("Id")
                         .HasName("pk_posts_pending");
 
+                    b.HasIndex("MessageStatus")
+                        .HasDatabaseName("ix_posts_pending_message_status");
+
                     b.HasIndex("PostId")
                         .IsUnique()
                         .HasDatabaseName("ix_posts_pending_post_id");
@@ -222,9 +232,13 @@ namespace BackendService.DAL.Migrations
 
                     b.HasIndex("Name")
                         .IsUnique()
-                        .HasDatabaseName("ix_tags_name");
+                        .HasDatabaseName("ix_tags_name")
+                        .HasFilter("deleted = false");
 
-                    b.ToTable("tags", (string)null);
+                    b.ToTable("tags", null, t =>
+                        {
+                            t.HasCheckConstraint("chk_limit_tag_name", "char_length(name) <= 100");
+                        });
                 });
 
             modelBuilder.Entity("PostTags", b =>

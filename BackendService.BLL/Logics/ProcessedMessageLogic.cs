@@ -6,9 +6,9 @@ namespace BackendService.BLL.Logics
 	{
 		private readonly IProcessedMessageRepository _messageRepository = messageRepository;
         
-		public void AddMessage(Guid messageId)
+		public async Task AddMessage(Guid messageId, CancellationToken token = default)
 		{
-			_messageRepository.AddMessage(messageId);
+			await _messageRepository.AddMessage(messageId, token);
 		}
 
 		public async Task<bool> HasMessage(Guid messageId, CancellationToken token = default)

@@ -37,25 +37,25 @@ namespace BackendService.BLL.Logics
 				}
 			});
             
-
-			foreach (var postId in failedIds)
+			await _unitOfWork.ExecuteInTransactionAsync(async() =>
 			{
-				await _postPendingRepository.IncrementRetryCount(postId, token: token);
-			}
-
-			if (!publishedIds.IsEmpty)
-			{
-				var updatedIds = await _postPendingRepository.UpdateStatusPublishedPosts(publishedIds, token);
-                
-                foreach (var postId in publishedIds)
+				foreach (var postId in failedIds)
 				{
-					if (!updatedIds.Contains(postId))
-						_logger.LogWarning("Пост {PostId} не найден при обновлении статуса", postId);
+					await _postPendingRepository.IncrementRetryCount(postId, token: token);
 				}
-			}
 
-			await _unitOfWork.SaveChangesAsync(token);
-
+				if (!publishedIds.IsEmpty)
+				{
+					var updatedIds = await _postPendingRepository.UpdateStatusPublishedPosts(publishedIds, token);
+					
+					foreach (var postId in publishedIds)
+					{
+						if (!updatedIds.Contains(postId))
+							_logger.LogWarning("Пост {PostId} не найден при обновлении статуса", postId);
+					}
+				}
+			}, token);
+			
 			return publishedIds.Count;
 		}
 	}

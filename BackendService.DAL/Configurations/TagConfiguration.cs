@@ -10,9 +10,11 @@ namespace BackendService.DAL.Configurations
         {
             builder.HasKey(c => c.Id);
 
+            builder.ToTable("tags", c => c.HasCheckConstraint("chk_limit_tag_name", "char_length(name) <= 100"));
+
             builder.Property(c => c.DateCreate).HasColumnType("timestamp without time zone");
 
-            builder.HasIndex(c => c.Name).IsUnique();
+            builder.HasIndex(c => c.Name).IsUnique().HasFilter("deleted = false");
         }
     }
 }

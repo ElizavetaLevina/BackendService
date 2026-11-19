@@ -113,8 +113,11 @@ namespace BackendService.Tests.Controllers
 			var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = ModerationStatusEnum.Rejected, RejectionReason = "Test reason" };
 
-            await logic.TryRejectPost(expEvent);
-			await unitOfWork.SaveChangesAsync();
+
+            await unitOfWork.ExecuteInTransactionAsync(async() =>
+            {
+                await logic.TryRejectPost(expEvent);
+            });
 
 			var result = await _dbContext.PostsPending.FindAsync(pendingId);
             Assert.NotNull(result);
@@ -147,8 +150,10 @@ namespace BackendService.Tests.Controllers
 			var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = ModerationStatusEnum.Approved };
 
-            await logic.TryApprovePost(pendingId);
-			await unitOfWork.SaveChangesAsync();
+            await unitOfWork.ExecuteInTransactionAsync(async() =>
+            {
+                await logic.TryApprovePost(pendingId);
+            });
 
 			var deletedPendingPost = await _dbContext.PostsPending.FindAsync(pendingId);
             Assert.Null(deletedPendingPost);

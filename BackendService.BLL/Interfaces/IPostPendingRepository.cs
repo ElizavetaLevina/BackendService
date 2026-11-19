@@ -7,13 +7,6 @@ namespace BackendService.BLL.Interfaces
     public interface IPostPendingRepository
     {
         /// <summary>
-        /// Получение постов на модерации
-        /// </summary>
-        /// <param name="token">Токен отмены</param>
-        /// <returns>Список постов</returns>
-        Task<List<PostPendingViewDTO>> GetPostsPending(CancellationToken token = default);
-
-        /// <summary>
         /// Получение списка постов, не отправленных на модерацию
         /// </summary>
         /// <param name="token">Токен отмены</param>

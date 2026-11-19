@@ -1,24 +1,16 @@
 ﻿namespace BackendService.BLL.Interfaces
 {
     /// <summary>
-    /// Unit of Work для управления транзакциями и репозиториями
+    /// Unit of Work для управления транзакциями
     /// </summary>
     public interface IUnitOfWork : IDisposable
     {
         /// <summary>
-        /// Репозиторий постов на модерации
+        /// Сохраняет все изменения одной транзакцией
         /// </summary>
-        IPostPendingRepository PostPendingRepository { get; }
-
-        /// <summary>
-        /// Репозиторий опубликованных постов
-        /// </summary>
-        IPostRepository PostRepository { get; }
-
-        /// <summary>
-        /// Сохраняет все изменения в рамках одной транзакции
-        /// </summary>
+        /// <param name="action">Работа с репозиториями</param>
         /// <param name="token">Токен отмены</param>
-        Task SaveChangesAsync(CancellationToken token = default);
+        /// <returns>Задача транзакции</returns>
+        Task ExecuteInTransactionAsync(Func<Task> action, CancellationToken token = default);
     }
 }

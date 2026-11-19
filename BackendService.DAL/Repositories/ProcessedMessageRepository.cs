@@ -8,18 +8,16 @@ namespace BackendService.DAL.Repositories
 	{
 		private readonly ApplicationDbContext _dbContext = dbContext;
         
-		public void AddMessage(Guid messageId)
+		public async Task AddMessage(Guid messageId, CancellationToken token = default)
 		{
 			var messageEntity = new ProcessedMessageEntity { MessageId = messageId };
 			_dbContext.ProcessedMessages.Add(messageEntity);
+			await _dbContext.SaveChangesAsync(token);
 		}
 
 		public async Task<bool> HasMessage(Guid messageId, CancellationToken token = default)
 		{
-			var messageEntity = await _dbContext.ProcessedMessages.FirstOrDefaultAsync(c => c.MessageId == messageId, token);
-
-			if (messageEntity == null) return false;
-			else return true;
+			return await _dbContext.ProcessedMessages.AnyAsync(c => c.MessageId == messageId, token);
 		}
         
         public async Task DeleteMessages(DateTime deleteBefore, CancellationToken token = default)
