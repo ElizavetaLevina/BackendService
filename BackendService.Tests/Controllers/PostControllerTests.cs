@@ -1,7 +1,6 @@
 ﻿using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
 using BackendService.DAL.Models;
-using BackendService.DAL.UnitOfWork;
 using BackendService.Tests.Factories;
 using BackendService.Tests.Helpers;
 using Microsoft.EntityFrameworkCore;

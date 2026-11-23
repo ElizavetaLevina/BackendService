@@ -1,25 +1,26 @@
 ﻿using BackendService.Common.DTO;
 using BackendService.BLL.Interfaces;
 using Shared.Contracts.Exceptions;
+using FluentValidation;
+using ValidationException = Shared.Contracts.Exceptions.ValidationException;
+using BackendService.BLL.Extensions;
 
 namespace BackendService.BLL.Logics
 {
-    public class TagLogic(ITagRepository tagRepository) : ITagLogic
+    public class TagLogic(ITagRepository tagRepository, IValidator<PageRequest> validator) : ITagLogic
     {
         private readonly ITagRepository _tagRepository = tagRepository;
+        private readonly IValidator<PageRequest> _validator = validator;
 
-        private const int MaxPageSize = 100;
-
-        public async Task<PagedResult<TagEditDTO>> GetTags(int page, int pageSize, CancellationToken token = default)
+        public async Task<PagedResult<TagEditDTO>> GetTags(PageRequest pageRequest, CancellationToken token = default)
         {
-            if (page < 1) throw new ValidationException("Номер страницы должен быть положительным целым числом");
-            if (pageSize < 1) throw new ValidationException("Размер страницы должен быть положительным целым числом");
-            if (pageSize > MaxPageSize) throw new ValidationException($"Размер страницы не должен превышать {MaxPageSize}");
+            var result = await _validator.ValidateAsync(pageRequest, token);
+            if (!result.IsValid) throw new ValidationException(result.Errors.ToErrorDictionary());
 
-            return await _tagRepository.GetTags(page, pageSize, token);
+            return await _tagRepository.GetTags(pageRequest, token);
         }
 
-        public async Task<TagEditDTO?> GetTagById(int tagId, CancellationToken token = default)
+        public async Task<TagEditDTO> GetTagById(int tagId, CancellationToken token = default)
         {
             if (tagId <= 0) throw new ValidationException("ID должен быть положительным целым числом");
 

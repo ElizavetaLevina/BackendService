@@ -15,7 +15,8 @@ namespace BackendService.BLL.Interfaces
         Task<PostPendingEditDTO> SavePostPending(PostPendingEditDTO postPending, Guid userId, CancellationToken token = default);
 
         /// <summary>
-        ///  Одобряет пост после проверки сервисом модерации
+        /// Одобряет пост после проверки сервисом модерации.
+        /// Метод должен вызываться только внутри транзакции!
         /// </summary>
         /// <param name="postPendingId">Идентификатор поста для удаления</param>
         /// <param name="token">Токен отмены</param>
@@ -23,7 +24,8 @@ namespace BackendService.BLL.Interfaces
         Task<bool> TryApprovePost(int postPendingId, CancellationToken token = default);
 
         /// <summary>
-        /// Отклоняет пост после проверки сервисом модерации
+        /// Отклоняет пост после проверки сервисом модерации.
+        /// Метод должен вызываться только внутри транзакции!
         /// </summary>
         /// <param name="postModeratedEvent">Событие с результатом модерации</param>
         /// <param name="token">Токен отмены</param>

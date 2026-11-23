@@ -22,22 +22,6 @@ namespace BackendService.BLL.Interfaces
 		Task<PostPendingViewDTO?> GetPostPendingById(int postPendingId, CancellationToken token = default);
 
         /// <summary>
-        /// Получение статуса поста на модерации
-        /// </summary>
-        /// <param name="postPendingId">Идентификатор поста</param>
-        /// <param name="token">Токен отмены</param>
-        /// <returns>Статус</returns>
-        Task<ModerationStatusEnum?> GetPostPendingStatus(int postPendingId, CancellationToken token = default);
-
-        /// <summary>
-        /// Возвращает идентификатор владельца поста, находящегося на модерации
-        /// </summary>
-        /// <param name="postPendingId">Идентификатор поста на модерации</param>
-        /// <param name="token">Токен отмены</param>
-        /// <returns>Идентификатор владельца поста</returns>
-        Task<Guid?> GetUserIdByPostPendingId(int postPendingId, CancellationToken token = default);
-
-        /// <summary>
         /// Удаления поста
         /// </summary>
         /// <param name="postPendingId">Идентификатор поста для удаления</param>

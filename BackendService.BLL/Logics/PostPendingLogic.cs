@@ -1,27 +1,28 @@
 ﻿using AutoMapper;
+using BackendService.BLL.Extensions;
 using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
+using FluentValidation;
 using Shared.Contracts.DTO;
 using Shared.Contracts.Enum;
 using Shared.Contracts.Exceptions;
+using ValidationException = Shared.Contracts.Exceptions.ValidationException;
 
 namespace BackendService.BLL.Logics
 {
-    public class PostPendingLogic(IPostPendingRepository postPendingRepository, IPostRepository postRepository, IMapper mapper) : IPostPendingLogic
+    public class PostPendingLogic(IPostPendingRepository postPendingRepository, IPostRepository postRepository, IValidator<PostPendingEditDTO> validator, IMapper mapper) : IPostPendingLogic
     {
         private readonly IPostPendingRepository _postPendingRepository = postPendingRepository;
         private readonly IPostRepository _postRepository = postRepository;
+        private readonly IValidator<PostPendingEditDTO> _validator = validator;
         private readonly IMapper _mapper = mapper;
 
         public async Task<PostPendingEditDTO> SavePostPending(PostPendingEditDTO postPending, Guid userId, CancellationToken token = default)
         {
-            if (postPending.Id < 0 || postPending.PostId < 0) throw new ValidationException("ID должен быть положительным целым числом");
+            var validationResult = await _validator.ValidateAsync(postPending, token);
+            if (!validationResult.IsValid) throw new ValidationException(validationResult.Errors.ToErrorDictionary());
 
-            if (postPending.Id > 0 && await IsPostModeration(postPending.Id, token)) throw new ValidationException($"Пост с ID {postPending.PostId} находится на модерации, его нельзя отредактировать");
-
-            if (postPending.PostId is not null && postPending.Id > 0 && await IsPostPendingOwner(postPending.Id, userId, token) == false) throw new ForbiddenException("Недостаточно прав для редактирования поста");
-
-            if (postPending.Id == 0 && postPending.PostId is not null && await IsPostOwner((int)postPending.PostId, userId, token) == false) throw new ForbiddenException("Недостаточно прав для редактирования поста");
+            await EnsureCanSavePending(postPending.Id, postPending.PostId, userId, token); 
 
 			var result = await _postPendingRepository.SavePostPending(postPending, userId, token);
 			return result ?? throw new NotFoundException($"Пост с ID {postPending.Id} не найден и не может быть отредактирован");
@@ -44,10 +45,7 @@ namespace BackendService.BLL.Logics
 
         public async Task<bool> TryRejectPost(PostModeratedEvent postModeratedEvent, CancellationToken token = default)
         {
-			var updated = await _postPendingRepository.UpdateModerationResult(postModeratedEvent, token);
-
-			if (updated == false) return false;
-			return true;
+			return await _postPendingRepository.UpdateModerationResult(postModeratedEvent, token);
         }
 
 		/// <summary>
@@ -80,42 +78,39 @@ namespace BackendService.BLL.Logics
 			if (deleted == false) throw new NotFoundException($"Пост с ID {postPendingId} не найден и не может быть удалён");
 		}
 
-		/// <summary>
-		/// Проверяет, является ли указанный пользователь владельцем поста
-		/// </summary>
-		/// <param name="postId">Идентификатор поста</param>
-		/// <param name="userId">Идентификатор пользователя для проверки</param>
-		/// <param name="token">Токен отмены</param>
-		/// <returns>Результат проверки</returns>
-		private async Task<bool> IsPostOwner(int postId, Guid userId, CancellationToken token = default)
-        {
-            var userIdInPost = await _postRepository.GetUserIdByPostId(postId, token);
-            return userIdInPost is null ? throw new NotFoundException($"Пост с ID {postId} не найден") : userId == userIdInPost;
-        }
-
         /// <summary>
-        /// Проверяет, является ли указанный пользователь владельцем поста, находящегося на модерации
+        /// Проверяет, можно ли сохранить пост: он должен существовать, не находиться на модерации и принадлежать пользователю.
+        /// При нарушении любого из условий выбрасывает исключение
         /// </summary>
         /// <param name="postPendingId">Идентификатор поста на модерации</param>
-        /// <param name="userId">Идентификатор пользователя для проверки</param>
+        /// <param name="postId">Идентификатор опубликованного поста (null — если это новый пост)</param>
+        /// <param name="userId">Идентификатор пользователя для проверки прав</param>
         /// <param name="token">Токен отмены</param>
-        /// <returns>Результат проверки</returns>
-        private async Task<bool> IsPostPendingOwner(int postPendingId, Guid userId, CancellationToken token = default)
+        /// <returns>Задача проверки</returns>
+        /// <exception cref="NotFoundException">Выбрасывается, если не найден пост</exception>
+        /// <exception cref="ValidationException">Выбрасывается, если пост уже находится на модерации</exception>
+        /// <exception cref="ForbiddenException">Выбрасывается, если пользователь не является автором поста</exception>
+        private async Task EnsureCanSavePending(int postPendingId, int? postId, Guid userId, CancellationToken token = default)
         {
-            var userIdInPost = await _postPendingRepository.GetUserIdByPostPendingId(postPendingId, token);
-            return userIdInPost is null ? throw new NotFoundException($"Пост с ID {postPendingId} не найден") : userId == userIdInPost;
-        }
+            if (postPendingId > 0)
+            {
+                var pending = await _postPendingRepository.GetPostPendingById(postPendingId, token)
+                    ?? throw new NotFoundException($"Пост с ID {postPendingId} не найден");
 
-        /// <summary>
-        /// Проверяет, находится ли данный пост на модерации
-        /// </summary>
-        /// <param name="postPendingId">Идентификатор поста</param>
-        /// <param name="token">Токен отмены</param>
-        /// <returns>Результат проверки</returns>
-        private async Task<bool> IsPostModeration(int postPendingId, CancellationToken token = default)
-        {
-            var status = await _postPendingRepository.GetPostPendingStatus(postPendingId, token);
-            return status is not null && status == ModerationStatusEnum.Pending;
+                if (pending.Status == ModerationStatusEnum.Pending)
+                    throw new ValidationException($"Пост с ID {postPendingId} находится на модерации, его нельзя отредактировать");
+
+                if (pending.UserId != userId)
+                    throw new ForbiddenException("Недостаточно прав для редактирования поста");
+            }
+            else if (postId is not null)
+            {
+                var ownerId = await _postRepository.GetUserIdByPostId((int)postId, token)
+                    ?? throw new NotFoundException($"Пост с ID {postId} не найден");
+
+                if (ownerId != userId)
+                    throw new ForbiddenException("Недостаточно прав для редактирования поста");
+            }
         }
     }
 }

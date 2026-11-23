@@ -1,9 +1,11 @@
 using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
+using BackendService.BLL.Options;
 using BackendService.Common.DTO;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using Moq;
 using ValidationException = Shared.Contracts.Exceptions.ValidationException;
 
@@ -22,11 +24,10 @@ namespace BackendService.Tests.Logics
             _memoryCache = new Mock<IMemoryCache>();
             _validator = new Mock<IValidator<TopHeadlinesSourceDTO>>();
 
-            // NewsLogic при промахе кэша вызывает Set, который внутри вызывает CreateEntry — без настройки мок вернёт null
             var cacheEntry = new Mock<ICacheEntry>();
             _memoryCache.Setup(c => c.CreateEntry(It.IsAny<object>())).Returns(cacheEntry.Object);
 
-            _newsLogic = new NewsLogic(_newsRepository.Object, _memoryCache.Object, _validator.Object);
+            _newsLogic = new NewsLogic(_newsRepository.Object, _memoryCache.Object, _validator.Object, Options.Create(new NewsOptions()));
         }
 
         [Theory]
@@ -62,7 +63,7 @@ namespace BackendService.Tests.Logics
             var fakeDTO = new TopHeadlinesSourceDTO { Country = country, Category = category, Sources = sources, Keyword = keyword, PageSize = pageSize, Page = page };
             var failures = new List<ValidationFailure> { new ("newSources", "Недопустимая комбинация параметров")};
             var validationResult = new ValidationResult(failures);
-            
+
             _validator.Setup(c => c.ValidateAsync(fakeDTO, It.IsAny<CancellationToken>())).ReturnsAsync(validationResult);
 
             await Assert.ThrowsAsync<ValidationException>(async () => await _newsLogic.GetTopHeadlines(fakeDTO));

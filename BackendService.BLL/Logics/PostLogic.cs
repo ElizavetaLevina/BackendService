@@ -1,25 +1,26 @@
-﻿using BackendService.BLL.Interfaces;
+﻿using BackendService.BLL.Extensions;
+using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
+using FluentValidation;
 using Shared.Contracts.Exceptions;
+using ValidationException = Shared.Contracts.Exceptions.ValidationException;
 
 namespace BackendService.BLL.Logics
 {
-    public class PostLogic(IPostRepository postRepository) : IPostLogic
+    public class PostLogic(IPostRepository postRepository, IValidator<PageRequest> validator) : IPostLogic
     {
         private readonly IPostRepository _postRepository = postRepository;
+        private readonly IValidator<PageRequest> _validator = validator;
 
-        private const int MaxPageSize = 100;
-
-        public async Task<PagedResult<PostDTO>> GetPosts(int page, int pageSize, CancellationToken token = default)
+        public async Task<PagedResult<PostDTO>> GetPosts(PageRequest pageRequest, CancellationToken token = default)
         {
-            if (page < 1) throw new ValidationException("Номер страницы должен быть положительным целым числом");
-            if (pageSize < 1) throw new ValidationException("Размер страницы должен быть положительным целым числом");
-            if (pageSize > MaxPageSize) throw new ValidationException($"Размер страницы не должен превышать {MaxPageSize}");
+            var result = await _validator.ValidateAsync(pageRequest, token);
+            if (!result.IsValid) throw new ValidationException(result.Errors.ToErrorDictionary());
 
-            return await _postRepository.GetPosts(page, pageSize, token);
+            return await _postRepository.GetPosts(pageRequest, token);
         }
 
-        public async Task<PostDTO?> GetPostById(int postId, CancellationToken token = default)
+        public async Task<PostDTO> GetPostById(int postId, CancellationToken token = default)
         {
             if (postId <= 0) throw new ValidationException("ID должен быть положительным целым числом");
 

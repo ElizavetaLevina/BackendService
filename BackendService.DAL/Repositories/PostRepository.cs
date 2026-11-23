@@ -11,20 +11,20 @@ namespace BackendService.DAL.Repositories
         private readonly ApplicationDbContext _dbContext = dbContext;
         private readonly IMapper _mapper = mapper;
 
-        public async Task<PagedResult<PostDTO>> GetPosts(int page, int pageSize, CancellationToken token = default)
+        public async Task<PagedResult<PostDTO>> GetPosts(PageRequest pageRequest, CancellationToken token = default)
         {
             var query = _dbContext.Posts.AsNoTracking()
                 .Where(c => c.Deleted == false)
                 .OrderBy(p => p.Id)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize);
+                .Skip((pageRequest.Page - 1) * pageRequest.PageSize)
+                .Take(pageRequest.PageSize);
 
             var result = new PagedResult<PostDTO>()
             {
                 Items = await _mapper.ProjectTo<PostDTO>(query).ToListAsync(token),
                 TotalCount = await _dbContext.Posts.AsNoTracking().Where(c => c.Deleted == false).CountAsync(token),
-                Page = page,
-                PageSize = pageSize
+                Page = pageRequest.Page,
+                PageSize = pageRequest.PageSize
             };
 
             return result;
@@ -84,6 +84,14 @@ namespace BackendService.DAL.Repositories
                 .Where(c => c.Id == postId)
                 .Select(c => (Guid?)c.UserId)
                 .FirstOrDefaultAsync(token);
+        }
+
+        public async Task<bool> PostExists(int postId, CancellationToken token = default)
+        {
+            return await _dbContext.Posts
+                .AsNoTracking()
+                .Where(c => c.Id == postId && c.Deleted == false)
+                .AnyAsync(token);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using BackendService.BLL.Interfaces;
+using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
 using BackendService.Common.DTO;
 using Microsoft.AspNetCore.Http;
@@ -9,6 +9,9 @@ namespace BackendService.Tests.Logics
 {
     public class ImageLogicTests
     {
+        private static readonly byte[] JpegBytes = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10];
+        private static readonly byte[] ExeBytes = [0x4D, 0x5A, 0x90, 0x00, 0x03, 0x00];
+
         private readonly Mock<IImageRepository> _imageRepository;
         private readonly Mock<IPostRepository> _postRepository;
         private readonly IImageLogic _imageLogic;
@@ -25,6 +28,7 @@ namespace BackendService.Tests.Logics
         public async Task GetPostImages_ValidId_ReturnsListOfImages(int postId)
         {
             var fakeDTOs = new List<ImageViewDTO> { new() { Id = 1 }, new() { Id = 3 } };
+            _postRepository.Setup(c => c.PostExists(postId, It.IsAny<CancellationToken>())).ReturnsAsync(true);
             _imageRepository.Setup(c => c.GetPostImages(postId, It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTOs);
 
             var result = await _imageLogic.GetPostImages(postId);
@@ -66,11 +70,7 @@ namespace BackendService.Tests.Logics
         [InlineData(1)]
         public async Task SaveImage_ValidImage_ReturnsSavedImage(int postId)
         {
-            var image = new FormFile(new MemoryStream(), 0, 100, "file", "test.jpg")
-            {
-                Headers = new HeaderDictionary(),
-                ContentType = "image/jpeg"
-            };
+            var image = CreateFormFile(JpegBytes, 100, "test.jpg", "image/jpeg");
             var userId = Guid.NewGuid();
 
             _postRepository.Setup(c => c.GetUserIdByPostId(postId, It.IsAny<CancellationToken>())).ReturnsAsync(userId);
@@ -86,18 +86,28 @@ namespace BackendService.Tests.Logics
         [InlineData(1, 0, "test.jpg", "image/jpeg")]
         [InlineData(1, 11 * 1024 * 1024, "test.jpg", "image/jpeg")]
         [InlineData(1, 130, "test.pdf", "application/pdf")]
+        [InlineData(1, 130, "test.jpg", "image/jpeg")]
         public async Task SaveImage_InvalidImage_ThrowsValidationException(int postId, int fileSize, string fileName, string contentType)
         {
             var userId = Guid.NewGuid();
-            var image = new FormFile(new MemoryStream(), 0, fileSize, "file", fileName)
-            {
-                Headers = new HeaderDictionary(),
-                ContentType = contentType
-            };
+            var image = CreateFormFile(ExeBytes, fileSize, fileName, contentType);
 
             _postRepository.Setup(c => c.GetUserIdByPostId(postId, It.IsAny<CancellationToken>())).ReturnsAsync(userId);
 
             await Assert.ThrowsAsync<ValidationException>(async () => await _imageLogic.SaveImage(image, postId, userId));
+        }
+
+        private static IFormFile CreateFormFile(byte[] content, int declaredLength, string fileName, string contentType)
+        {
+            var stream = new MemoryStream();
+            stream.Write(content, 0, content.Length);
+            stream.Position = 0;
+
+            return new FormFile(stream, 0, declaredLength, "file", fileName)
+            {
+                Headers = new HeaderDictionary(),
+                ContentType = contentType
+            };
         }
     }
 }

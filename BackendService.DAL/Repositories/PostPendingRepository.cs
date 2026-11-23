@@ -32,22 +32,6 @@ namespace BackendService.DAL.Repositories
             ).FirstOrDefaultAsync(c => c.Id == postPendingId, token);
         }
 
-        public async Task<ModerationStatusEnum?> GetPostPendingStatus(int postPendingId, CancellationToken token = default)
-        {
-            return await _dbContext.PostsPending
-                .AsNoTracking()
-                .Where(c => c.Id == postPendingId)
-                .Select(c => (ModerationStatusEnum?)c.Status).FirstOrDefaultAsync(token);
-        }
-
-        public async Task<Guid?> GetUserIdByPostPendingId(int postPendingId, CancellationToken token = default)
-        {
-            return await _dbContext.PostsPending
-                .AsNoTracking()
-                .Where(c => c.Id == postPendingId)
-                .Select(c => (Guid?)c.UserId).FirstOrDefaultAsync(token);
-        }
-
         public async Task<bool> DeletePostPending(int postPendingId, CancellationToken token = default)
         {
             var result = await _dbContext.PostsPending

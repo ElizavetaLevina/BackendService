@@ -7,20 +7,18 @@ namespace BackendService.BLL.Interfaces
         /// <summary>
         /// Получение списка постов
         /// </summary>
-        /// <param name="page">Номер страницы (начиная с 1)</param>
-        /// <param name="pageSize">Размер страницы</param>
+        /// <param name="pageRequest">Параметры пагинации</param>
         /// <param name="token">Токен отмены</param>
         /// <returns>Список постов</returns>
-        Task<PagedResult<PostDTO>> GetPosts(int page, int pageSize, CancellationToken token = default);
+        Task<PagedResult<PostDTO>> GetPosts(PageRequest pageRequest, CancellationToken token = default);
 
         /// <summary>
         /// Получение поста по идентификатору
         /// </summary>
         /// <param name="postId">Идентификатор поста</param>
         /// <param name="token">Токен отмены</param>
-
         /// <returns>пост</returns>
-        Task<PostDTO?> GetPostById(int postId, CancellationToken token = default);
+        Task<PostDTO> GetPostById(int postId, CancellationToken token = default);
 
         /// <summary>
         /// Удаление поста

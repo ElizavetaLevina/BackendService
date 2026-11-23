@@ -1,6 +1,8 @@
-﻿using BackendService.BLL.Interfaces;
+using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
 using BackendService.Common.DTO;
+using FluentValidation;
+using FluentValidation.Results;
 using Moq;
 using Shared.Contracts.Exceptions;
 
@@ -9,27 +11,31 @@ namespace BackendService.Tests.Logics
     public class TagLogicTests
     {
         private readonly Mock<ITagRepository> _tagRepository;
+        private readonly Mock<IValidator<PageRequest>> _validator;
         private readonly ITagLogic _tagLogic;
 
         public TagLogicTests()
         {
             _tagRepository = new Mock<ITagRepository>();
-            _tagLogic = new TagLogic(_tagRepository.Object);
+            _validator = new Mock<IValidator<PageRequest>>();
+            _validator.Setup(c => c.ValidateAsync(It.IsAny<PageRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResult());
+            _tagLogic = new TagLogic(_tagRepository.Object, _validator.Object);
         }
 
         [Fact]
         public async Task GetTags_ReturnsListOfTags()
         {
             var items = new List<TagEditDTO> { new() { Id = 1 }, new() { Id = 2 } };
-            PagedResult<TagEditDTO> fakeDTO = new () 
-            { 
-                Items = items, 
-                TotalCount = items.Count 
+            PagedResult<TagEditDTO> fakeDTO = new ()
+            {
+                Items = items,
+                TotalCount = items.Count
             };
+            var pageRequest = new PageRequest { Page = 1, PageSize = 20 };
 
-            _tagRepository.Setup(c => c.GetTags(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTO);
+            _tagRepository.Setup(c => c.GetTags(It.IsAny<PageRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTO);
 
-            var result = await _tagLogic.GetTags(1, 20);
+            var result = await _tagLogic.GetTags(pageRequest);
 
             Assert.NotNull(result);
             Assert.Equal(fakeDTO.TotalCount, result.TotalCount);

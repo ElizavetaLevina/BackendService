@@ -11,21 +11,21 @@ namespace BackendService.DAL.Repositories
         private readonly ApplicationDbContext _dbContext = dbContext;
         private readonly IMapper _mapper = mapper;
 
-        public async Task<PagedResult<TagEditDTO>> GetTags(int page, int pageSize, CancellationToken token = default)
+        public async Task<PagedResult<TagEditDTO>> GetTags(PageRequest pageRequest, CancellationToken token = default)
         {
             var query = _dbContext
                 .Tags.AsNoTracking()
                 .Where(c => !c.Deleted)
                 .OrderBy(c => c.Id)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize);
+                .Skip((pageRequest.Page - 1) * pageRequest.PageSize)
+                .Take(pageRequest.PageSize);
 
             var result = new PagedResult<TagEditDTO>()
             {
                 Items =  await _mapper.ProjectTo<TagEditDTO>(query).ToListAsync(token),
                 TotalCount = await _dbContext.Tags.AsNoTracking().Where(c => c.Deleted == false).CountAsync(token),
-                Page = page,
-                PageSize = pageSize
+                Page = pageRequest.Page,
+                PageSize = pageRequest.PageSize
             };
 
             return result;

@@ -1,6 +1,8 @@
 using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
 using BackendService.Common.DTO;
+using FluentValidation;
+using FluentValidation.Results;
 using Moq;
 using Shared.Contracts.Exceptions;
 
@@ -9,13 +11,15 @@ namespace BackendService.Tests.Logics
     public class PostLogicTests
     {
         private readonly Mock<IPostRepository> _postRepository;
-
+        private readonly Mock<IValidator<PageRequest>> _validator;
         private readonly IPostLogic _postLogic;
 
         public PostLogicTests()
         {
             _postRepository = new Mock<IPostRepository>();
-            _postLogic = new PostLogic(_postRepository.Object);
+            _validator = new Mock<IValidator<PageRequest>>();
+            _validator.Setup(c => c.ValidateAsync(It.IsAny<PageRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new ValidationResult());
+            _postLogic = new PostLogic(_postRepository.Object, _validator.Object);
         }
 
         [Fact]
@@ -27,10 +31,11 @@ namespace BackendService.Tests.Logics
                 Items = items,
                 TotalCount = items.Count
             };
+            var pageRequest = new PageRequest { Page = 1, PageSize = 20 };
 
-            _postRepository.Setup(c => c.GetPosts(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTO);
+            _postRepository.Setup(c => c.GetPosts(It.IsAny<PageRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(fakeDTO);
 
-            var result = await _postLogic.GetPosts(1, 20);
+            var result = await _postLogic.GetPosts(pageRequest);
 
             Assert.NotNull(result);
             Assert.Equal(fakeDTO.TotalCount, result.TotalCount);

@@ -3,6 +3,7 @@ using BackendService.API.Options;
 using BackendService.API.Utils;
 using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
+using BackendService.BLL.Options;
 using BackendService.BLL.Validators;
 using BackendService.DAL.Repositories;
 using BackendService.DAL.UnitOfWork;
@@ -84,6 +85,7 @@ namespace BackendService.API.Configurations
 	            configuration.GetSection(PostPendingPublisherOptions.SectionName));
             services.Configure<ErrorQueueMonitorOptions>(
 	            configuration.GetSection(ErrorQueueMonitorOptions.SectionName));
+            services.Configure<NewsOptions>(configuration.GetSection(NewsOptions.SectionName));
             
 			// Глобальная обработка исключений
 			services.AddExceptionHandler<GlobalExceptionHandler>();
