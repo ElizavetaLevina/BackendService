@@ -25,6 +25,7 @@ namespace BackendService.API
             ConfigureServicesAuthorization.ConfigureServices(builder.Services, config, isInDocker);
             ConfigureServicesSwagger.ConfigureServices(builder.Services, config);
             ConfigureServicesRabbitMQ.ConfigureServices(builder.Services, config, isInDocker);
+            ConfigureServicesKafka.ConfigureServices(builder.Services, config, isInDocker);
 
             var app = builder.Build();
 

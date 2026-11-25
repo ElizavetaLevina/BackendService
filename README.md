@@ -9,7 +9,7 @@ BackendService — микросервис с REST API для работы с постами, тегами и картинкам
 ## Документация
 
 ### Быстрый старт
-Все компоненты (PostgreSQL, Keycloak, RabbitMQ) поднимаются через Docker. Swagger доступен после запуска проекта.
+Все компоненты (PostgreSQL, Keycloak, RabbitMQ, Kafka) поднимаются через Docker. Swagger доступен после запуска проекта.
 
 ### Настройка окружения
 
@@ -36,7 +36,8 @@ BASE_API_URL=https://newsapi.org/v2
 - **Новости** — интеграция с внешним NewsApi
 - **Авторизация** — Keycloak (просмотр без входа, создание и редактирование — только автор)
 - **Модерация** — отправка постов в RabbitMQ для проверки вторым сервисом
+- **Комментарии** — потребление событий комментариев из Kafka (Confluent.Kafka) с идемпотентным сохранением в БД и повторной обработкой при ошибках
 
 ## Используемые технологии
 
-C# / ASP.NET Core / Entity Framework Core / PostgreSQL / Keycloak / RabbitMQ (MassTransit) / Docker / Serilog / NewsApi
+C# / ASP.NET Core / Entity Framework Core / PostgreSQL / Keycloak / RabbitMQ (MassTransit) / Kafka (Confluent.Kafka) / Docker / Serilog / NewsApi
