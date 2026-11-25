@@ -1,4 +1,4 @@
-﻿using BackendService.API.HostedServices;
+using BackendService.API.HostedServices;
 using BackendService.API.Options;
 using BackendService.API.Utils;
 using BackendService.BLL.Interfaces;
@@ -66,6 +66,7 @@ namespace BackendService.API.Configurations
             services.AddScoped<IImageRepository, ImageRepository>();
             services.AddScoped<IPostPendingRepository, PostPendingRepository>();
             services.AddScoped<IProcessedMessageRepository, ProcessedMessageRepository>();
+            services.AddScoped<ICommentRepository, CommentRepository>();
 
             services.AddScoped<IUnitOfWork, UnitOfWork>();
 
@@ -77,6 +78,7 @@ namespace BackendService.API.Configurations
             services.AddScoped<IPostPendingPublisherLogic, PostPendingPublisherLogic>();
             services.AddScoped<IProcessedMessageLogic, ProcessedMessageLogic>();
             services.AddScoped<INewsLogic, NewsLogic>();
+            services.AddScoped<ICommentConsumerLogic, CommentConsumerLogic>();
 
             // Options
             services.Configure<ProcessedMessagesCleanupOptions>(

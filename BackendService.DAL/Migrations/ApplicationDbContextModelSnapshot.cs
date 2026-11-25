@@ -71,6 +71,9 @@ namespace BackendService.DAL.Migrations
                     b.HasKey("Id")
                         .HasName("pk_comments");
 
+                    b.HasAlternateKey("CommentId")
+                        .HasName("ak_comments_comment_id");
+
                     b.HasIndex("CommentId")
                         .IsUnique()
                         .HasDatabaseName("ix_comments_comment_id");
@@ -331,6 +334,7 @@ namespace BackendService.DAL.Migrations
                     b.HasOne("BackendService.DAL.Models.CommentEntity", "ParentComment")
                         .WithMany("Replies")
                         .HasForeignKey("ParentCommentId")
+                        .HasPrincipalKey("CommentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_comments_comments_parent_comment_id");
 

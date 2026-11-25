@@ -20,6 +20,7 @@ namespace BackendService.DAL.Configurations
                 .HasOne(c => c.ParentComment)
                 .WithMany(c => c.Replies)
                 .HasForeignKey(c => c.ParentCommentId)
+                .HasPrincipalKey(c => c.CommentId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasIndex(c => c.CommentId).IsUnique();
