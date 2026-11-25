@@ -1,4 +1,4 @@
-﻿using BackendService.DAL.Configurations;
+using BackendService.DAL.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace BackendService.DAL.Models
@@ -10,6 +10,7 @@ namespace BackendService.DAL.Models
         public DbSet<ImageEntity> Images { get; set; }
         public DbSet<PostPendingEntity> PostsPending { get; set; }
         public DbSet<ProcessedMessageEntity> ProcessedMessages { get; set; }
+        public DbSet<CommentEntity> Comments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -20,6 +21,7 @@ namespace BackendService.DAL.Models
             modelBuilder.ApplyConfiguration(new ImageConfiguration());
             modelBuilder.ApplyConfiguration(new PostPendingConfiguration());
             modelBuilder.ApplyConfiguration(new ProcessedMessageConfiguration());
+            modelBuilder.ApplyConfiguration(new CommentConfiguration());
         }
     }
 }

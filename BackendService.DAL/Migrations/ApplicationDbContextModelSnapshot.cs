@@ -22,6 +22,72 @@ namespace BackendService.DAL.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BackendService.DAL.Models.CommentEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CommentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("comment_id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
+                    b.Property<int?>("ParentCommentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("parent_comment_id");
+
+                    b.Property<int>("PostId")
+                        .HasColumnType("integer")
+                        .HasColumnName("post_id");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_comments");
+
+                    b.HasIndex("CommentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_comments_comment_id");
+
+                    b.HasIndex("MessageId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_comments_message_id");
+
+                    b.HasIndex("ParentCommentId")
+                        .HasDatabaseName("ix_comments_parent_comment_id");
+
+                    b.HasIndex("PostId")
+                        .HasDatabaseName("ix_comments_post_id");
+
+                    b.ToTable("comments", (string)null);
+                });
+
             modelBuilder.Entity("BackendService.DAL.Models.ImageEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -260,6 +326,26 @@ namespace BackendService.DAL.Migrations
                     b.ToTable("post_tags", (string)null);
                 });
 
+            modelBuilder.Entity("BackendService.DAL.Models.CommentEntity", b =>
+                {
+                    b.HasOne("BackendService.DAL.Models.CommentEntity", "ParentComment")
+                        .WithMany("Replies")
+                        .HasForeignKey("ParentCommentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_comments_comments_parent_comment_id");
+
+                    b.HasOne("BackendService.DAL.Models.PostEntity", "Post")
+                        .WithMany()
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_comments_posts_post_id");
+
+                    b.Navigation("ParentComment");
+
+                    b.Navigation("Post");
+                });
+
             modelBuilder.Entity("BackendService.DAL.Models.ImageEntity", b =>
                 {
                     b.HasOne("BackendService.DAL.Models.PostEntity", "Post")
@@ -295,6 +381,11 @@ namespace BackendService.DAL.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_post_tags_tags_tags_id");
+                });
+
+            modelBuilder.Entity("BackendService.DAL.Models.CommentEntity", b =>
+                {
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("BackendService.DAL.Models.PostEntity", b =>
