@@ -80,6 +80,7 @@ namespace BackendService.API.Configurations
             services.AddScoped<IProcessedMessageLogic, ProcessedMessageLogic>();
             services.AddScoped<INewsLogic, NewsLogic>();
             services.AddScoped<ICommentConsumerLogic, CommentConsumerLogic>();
+            services.AddScoped<ICommentPublisherDlqLogic, CommentPublisherDlqLogic>();
 
             // Options
             services.Configure<ProcessedMessagesCleanupOptions>(

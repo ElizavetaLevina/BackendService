@@ -14,4 +14,9 @@ public class CommentConsumerOptions
 	/// Задержка перед следующей итерацией при пустой очереди или ошибке в секундах
 	/// </summary>
 	public int DelaySeconds { get; set; } = 5;
+
+	/// <summary>
+	/// Количество попыток обработки сообщения перед отправкой в DLQ
+	/// </summary>
+	public int MaxRetryAttempts { get; set; } = 3;
 }

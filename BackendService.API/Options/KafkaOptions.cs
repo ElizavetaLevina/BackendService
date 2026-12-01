@@ -28,8 +28,18 @@ namespace BackendService.API.Options
         public ConsumerOptions Consumer { get; set; } = new();
 
         /// <summary>
+        /// Конфигурация продюсера
+        /// </summary>
+        public ProducerOptions Producer { get; set; } = new();
+
+        /// <summary>
         /// Конфигурация консьюмера Kafka
         /// </summary>
         public class ConsumerOptions : ConsumerConfig;
+
+        /// <summary>
+        /// Конфигурация продюсера Kafka
+        /// </summary>
+        public class ProducerOptions : ProducerConfig;
     }
 }

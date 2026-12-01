@@ -44,5 +44,16 @@ public static class ConfigureServicesKafka
                 .SetValueDeserializer(Deserializers.Utf8)
                 .Build();
         });
+
+        services.AddSingleton(sp =>
+        {
+            var options = sp.GetRequiredService<IOptions<KafkaOptions>>().Value;
+            options.Producer.BootstrapServers = options.BootstrapServers;
+
+            return new ProducerBuilder<string, string>(options.Producer)
+                .SetKeySerializer(Serializers.Utf8)
+                .SetValueSerializer(Serializers.Utf8)
+                .Build();
+        });
     }
 }

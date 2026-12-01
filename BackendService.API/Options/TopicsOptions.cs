@@ -14,4 +14,9 @@ public class TopicsOptions
     /// Название топика для получения комментариев
     /// </summary>
     public string CommentsToPosts { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Названия DLQ-топика для сообщений, которые не удалось обработать
+    /// </summary>
+    public string CommentsToPostsDlq { get; set; } = string.Empty;
 }

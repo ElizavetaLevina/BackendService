@@ -12,6 +12,9 @@ public class TopicsOptionsValidator : IValidateOptions<TopicsOptions>
         if (string.IsNullOrWhiteSpace(options.CommentsToPosts))
             errors.Add("Topics:CommentsToPosts не заполнен");
 
+        if(string.IsNullOrWhiteSpace(options.CommentsToPostsDlq))
+            errors.Add("Topics:CommentsToPostsDlq не заполнен");
+
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
 }
