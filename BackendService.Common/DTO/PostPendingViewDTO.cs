@@ -1,4 +1,6 @@
-﻿namespace BackendService.Common.DTO
+﻿using Shared.Contracts.Enum;
+
+namespace BackendService.Common.DTO
 {
     public class PostPendingViewDTO
     {
@@ -21,6 +23,11 @@
         /// Текст поста
         /// </summary>
         public string TextPost { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Статус модерации
+        /// </summary>
+        public ModerationStatusEnum Status {get; set;}
 
         /// <summary>
         /// Автор поста

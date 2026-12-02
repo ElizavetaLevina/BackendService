@@ -3,15 +3,16 @@ using BackendService.DAL.Models;
 
 namespace BackendService.DAL.UnitOfWork
 {
-    public class UnitOfWork(ApplicationDbContext dbContext, IPostPendingRepository postPendingRepository, IPostRepository postRepository) : IUnitOfWork
+    public sealed class UnitOfWork(ApplicationDbContext dbContext) : IUnitOfWork
     {
         private readonly ApplicationDbContext _dbContext = dbContext;
 
-        public IPostPendingRepository PostPendingRepository => postPendingRepository;
-
-        public IPostRepository PostRepository => postRepository;
-
-        public async Task SaveChangesAsync(CancellationToken token = default) => await _dbContext.SaveChangesAsync(token);
+        public async Task ExecuteInTransactionAsync(Func<Task> action, CancellationToken token = default)
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(token);
+            await action();
+            await transaction.CommitAsync(token);
+        }
 
         public void Dispose() => _dbContext.Dispose();
     }

@@ -1,7 +1,8 @@
 **/obj/
 **/bin/
-.vs/
-.env
+.*
 **/logs/
-.postman/
 postman/
+dotrush.config.json
+*.csproj.user
+**/launchSettings.json

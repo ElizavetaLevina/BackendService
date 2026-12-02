@@ -9,6 +9,8 @@ namespace BackendService.DAL.Configurations
         public void Configure(EntityTypeBuilder<PostEntity> builder)
         {
             builder.HasKey(c => c.Id);
+            
+            builder.ToTable("posts", c => c.HasCheckConstraint("chk_limit_post_text", "char_length(text_post) <= 200000"));
 
             builder
                 .HasMany(c => c.Tags)
@@ -22,6 +24,9 @@ namespace BackendService.DAL.Configurations
 
             builder.Property(c => c.DateCreate).HasColumnType("timestamp without time zone");
             builder.Property(c => c.DateUpdate).HasColumnType("timestamp without time zone");
+
+            builder.HasIndex(c => c.UserId);
+            builder.HasIndex(c => c.Id).HasFilter("deleted = false");
         }
     }
 }

@@ -42,7 +42,12 @@ namespace BackendService.DAL.Models
         /// <summary>
         /// Статус модерации
         /// </summary>
-        public StatusModerationEnum Status { get; set; } = StatusModerationEnum.Pending;
+        public ModerationStatusEnum Status { get; set; } = ModerationStatusEnum.Pending;
+
+        /// <summary>
+        /// Статус сообщения
+        /// </summary>
+        public MessageStatusEnum MessageStatus {get; set; } = MessageStatusEnum.Pending;
 
         /// <summary>
         /// Причина отклонения
@@ -53,6 +58,11 @@ namespace BackendService.DAL.Models
         /// Дата завершения модерации
         /// </summary>
         public DateTime? DateModerate { get; set; } = null;
+
+        /// <summary>
+        /// Количество попыток отправить на модерацию
+        /// </summary>
+        public int RetryCount { get; set; }
 
         /// <summary>
         /// Множество идентификаторов тегов

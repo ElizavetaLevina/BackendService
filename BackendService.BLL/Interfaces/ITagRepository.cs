@@ -7,32 +7,33 @@ namespace BackendService.BLL.Interfaces
         /// <summary>
         /// Получение списка тегов
         /// </summary>
-        /// <param name="token">токен отмены</param>
-        /// <returns>список тегов</returns>
-        Task<List<TagEditDTO>> GetTags(CancellationToken token = default);
+        /// <param name="pageRequest">Параметры пагинации</param>
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Список тегов</returns>
+        Task<PagedResult<TagEditDTO>> GetTags(PageRequest pageRequest, CancellationToken token = default);
 
         /// <summary>
         /// Получение тега по идентификатору
         /// </summary>
-        /// <param name="tagId">идентификатор тега</param>
-        /// <param name="token">токен отмены</param>
-        /// <returns>тег</returns>
+        /// <param name="tagId">Идентификатор тега</param>
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Тег</returns>
         Task<TagEditDTO?> GetTagById(int tagId, CancellationToken token = default);
 
         /// <summary>
-        /// Удаление поста
+        /// Удаление тега
         /// </summary>
-        /// <param name="tagId">идентификатор тега</param>
-        /// <param name="token">токен отмены</param>
-        /// <returns>задача удаления</returns>
-        Task DeleteTag(int tagId, CancellationToken token = default);
+        /// <param name="tagId">Идентификатор тега</param>
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Удален ли тег</returns>
+        Task<bool> DeleteTag(int tagId, CancellationToken token = default);
 
         /// <summary>
         /// Сохранение тега
         /// </summary>
-        /// <param name="tag">тег для сохранения</param>
-        /// <param name="token">токен отмены</param>
-        /// <returns>сохранённый тег</returns>
-        Task<TagEditDTO> SaveTag(TagEditDTO tag, CancellationToken token = default);
+        /// <param name="tag">Тег для сохранения</param>
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Сохранённый тег</returns>
+        Task<TagEditDTO?> SaveTag(TagEditDTO tag, CancellationToken token = default);
     }
 }

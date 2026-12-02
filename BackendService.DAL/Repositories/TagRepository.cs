@@ -1,6 +1,6 @@
 ﻿using AutoMapper;
-using BackendService.Common.DTO;
 using BackendService.BLL.Interfaces;
+using BackendService.Common.DTO;
 using BackendService.DAL.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,31 +11,56 @@ namespace BackendService.DAL.Repositories
         private readonly ApplicationDbContext _dbContext = dbContext;
         private readonly IMapper _mapper = mapper;
 
-        public async Task<List<TagEditDTO>> GetTags(CancellationToken token = default)
+        public async Task<PagedResult<TagEditDTO>> GetTags(PageRequest pageRequest, CancellationToken token = default)
         {
-            return await _mapper.ProjectTo<TagEditDTO>(_dbContext.Set<TagEntity>()).ToListAsync(token);
+            var query = _dbContext
+                .Tags.AsNoTracking()
+                .Where(c => !c.Deleted)
+                .OrderBy(c => c.Id)
+                .Skip((pageRequest.Page - 1) * pageRequest.PageSize)
+                .Take(pageRequest.PageSize);
+
+            var result = new PagedResult<TagEditDTO>()
+            {
+                Items =  await _mapper.ProjectTo<TagEditDTO>(query).ToListAsync(token),
+                TotalCount = await _dbContext.Tags.AsNoTracking().Where(c => c.Deleted == false).CountAsync(token),
+                Page = pageRequest.Page,
+                PageSize = pageRequest.PageSize
+            };
+
+            return result;
         }
 
         public async Task<TagEditDTO?> GetTagById(int tagId, CancellationToken token = default)
         {
-            return await _mapper.ProjectTo<TagEditDTO>(_dbContext.Set<TagEntity>()).FirstOrDefaultAsync(c => c.Id == tagId, token);
+            return await _mapper.ProjectTo<TagEditDTO>(
+                _dbContext.Tags
+                .AsNoTracking()
+                .Where(c => c.Id == tagId && c.Deleted == false))
+                .FirstOrDefaultAsync(token);
         }
 
-        public async Task DeleteTag(int tagId, CancellationToken token = default)
+        public async Task<bool> DeleteTag(int tagId, CancellationToken token = default)
         {
-            var postEntity = await _dbContext.Tags.Include(p => p.Posts).FirstAsync(p => p.Id == tagId, token);
-            postEntity.Posts.Clear();
-            postEntity.Deleted = true;
-            await _dbContext.SaveChangesAsync(token);
+            var result = await _dbContext.Tags
+                .Where(c => c.Id == tagId)
+                .ExecuteUpdateAsync(c => c
+                    .SetProperty(x => x.Deleted, true), token);
+
+            return result != 0;
         }
 
-        public async Task<TagEditDTO> SaveTag(TagEditDTO tag, CancellationToken token = default)
+        public async Task<TagEditDTO?> SaveTag(TagEditDTO tag, CancellationToken token = default)
         {
-            TagEntity tagEntity;
+            TagEntity? tagEntity;
 
             if (tag.Id != 0)
             {
-                tagEntity = await _dbContext.Tags.FirstAsync(c => c.Id == tag.Id, token);
+                tagEntity = await _dbContext.Tags.FirstOrDefaultAsync(c => c.Id == tag.Id, token);
+
+                if (tagEntity == null)
+                    return null;
+
                 _mapper.Map(tag, tagEntity);
             }
             else

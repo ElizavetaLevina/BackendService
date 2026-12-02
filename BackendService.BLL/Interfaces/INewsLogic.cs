@@ -7,9 +7,9 @@ namespace BackendService.BLL.Interfaces
         /// <summary>
         /// Получение новостей по параметрам
         /// </summary>
-        /// <param name="topHeadlines">параметры</param>
-        /// <param name="token">токен отмены</param>
-        /// <returns>новости</returns>
+        /// <param name="topHeadlines">Параметры запроса</param>
+        /// <param name="token">Токен отмены</param>
+        /// <returns>Новости</returns>
         Task<NewsApiResponseDTO> GetTopHeadlines(TopHeadlinesSourceDTO topHeadlines, CancellationToken token = default);
     }
 }

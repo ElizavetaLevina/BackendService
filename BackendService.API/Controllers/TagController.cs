@@ -1,4 +1,4 @@
-﻿using BackendService.BLL.Interfaces;
+using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,17 +14,18 @@ namespace BackendService.API.Controllers
 
         /// <summary>
         /// Получение списка тегов
-        /// </summary>
+        /// </summary>        
+        /// <param name="pageRequest">Параметры пагинации</param>
         /// <param name="token">токен отмены</param>
         /// <returns>список тегов</returns>
         [SwaggerOperation(Summary = "Получение списка тегов", Description = "Возвращает список всех тегов из базы данных")]
-        [SwaggerResponse(200, "Успешный ответ", typeof(IReadOnlyList<TagEditDTO>))]
+        [SwaggerResponse(200, "Успешный ответ", typeof(ActionResult<TagEditDTO>))]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "UserRead")]
         [HttpGet("list")]
-        public async Task<ActionResult<IReadOnlyList<TagEditDTO>>> GetTags(CancellationToken token = default)
+        public async Task<ActionResult<PagedResult<TagEditDTO>>> GetTags([FromQuery] PageRequest pageRequest, CancellationToken token = default)
         {
-            return Ok(await _tagLogic.GetTags(token));
+            return Ok(await _tagLogic.GetTags(pageRequest,token));
         }
 
         /// <summary>
@@ -71,14 +72,16 @@ namespace BackendService.API.Controllers
         /// <param name="token">токен отмены</param>
         /// <returns>созданный тег</returns>
         [SwaggerOperation(Summary = "Создание тега", Description = "Создаёт тег")]
-        [SwaggerResponse(200, "Тег успешно создан", typeof(TagEditDTO))]
+        [SwaggerResponse(201, "Тег успешно создан", typeof(TagEditDTO))]
         [SwaggerResponse(400, "Неверные данные тега")]
+        [SwaggerResponse(409, "Тег с таким названием уже существует")]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "Admin")]
         [HttpPost]
         public async Task<ActionResult<TagEditDTO>> CreateTag(TagEditDTO tag, CancellationToken token = default)
         {
-            return Ok(await _tagLogic.SaveTag(tag, token));
+            var result = await _tagLogic.SaveTag(tag, token);
+            return CreatedAtAction(nameof(GetTagById), new { tagId = result.Id}, result);
         }
 
         /// <summary>
@@ -90,7 +93,7 @@ namespace BackendService.API.Controllers
         [SwaggerOperation(Summary = "Редактирование тега", Description = "Редактирует тег по его идентификатору в базе данных")]
         [SwaggerResponse(400, "Неверный формат ID (отрицательное или нулевое значение)")]
         [SwaggerResponse(404, "Тег с указанным ID не найден")]
-        [SwaggerResponse(200, "Успешный ответ", typeof(PostDTO))]
+        [SwaggerResponse(200, "Успешный ответ", typeof(TagEditDTO))]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "Admin")]
         [HttpPut]

@@ -1,6 +1,6 @@
-﻿using BackendService.Common.Exceptions;
-using Microsoft.AspNetCore.Diagnostics;
+﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Shared.Contracts.Exceptions;
 
 namespace BackendService.API.Utils
 {
@@ -21,6 +21,9 @@ namespace BackendService.API.Utils
             {
                 httpContext.Response.StatusCode = (int)e.StatusCode;
                 problemDetails.Title = e.Message;
+
+                if (e is ValidationException validationException && validationException.Errors is { Count: > 0 })
+                    problemDetails.Extensions["errors"] = validationException.Errors;
             }
             else
             {

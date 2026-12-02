@@ -1,19 +1,26 @@
-﻿using BackendService.Common.Exceptions;
+﻿using BackendService.BLL.Extensions;
 using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
+using FluentValidation;
+using Shared.Contracts.Exceptions;
+using ValidationException = Shared.Contracts.Exceptions.ValidationException;
 
 namespace BackendService.BLL.Logics
 {
-    public class PostLogic(IPostRepository postRepository) : IPostLogic
+    public class PostLogic(IPostRepository postRepository, IValidator<PageRequest> validator) : IPostLogic
     {
         private readonly IPostRepository _postRepository = postRepository;
+        private readonly IValidator<PageRequest> _validator = validator;
 
-        public async Task<List<PostDTO>> GetPosts(CancellationToken token = default)
+        public async Task<PagedResult<PostDTO>> GetPosts(PageRequest pageRequest, CancellationToken token = default)
         {
-            return await _postRepository.GetPosts(token);
+            var result = await _validator.ValidateAsync(pageRequest, token);
+            if (!result.IsValid) throw new ValidationException(result.Errors.ToErrorDictionary());
+
+            return await _postRepository.GetPosts(pageRequest, token);
         }
 
-        public async Task<PostDTO?> GetPostById(int postId, CancellationToken token = default)
+        public async Task<PostDTO> GetPostById(int postId, CancellationToken token = default)
         {
             if (postId <= 0) throw new ValidationException("ID должен быть положительным целым числом");
 
@@ -28,30 +35,9 @@ namespace BackendService.BLL.Logics
 
             if (await IsPostOwner(postId, userId, token) == false) throw new ForbiddenException("Недостаточно прав для удаления поста");
 
-            try
-            {
-                await _postRepository.DeletePost(postId, token);
-            }
-            catch (InvalidOperationException)
-            {
-                throw new NotFoundException($"Пост с ID {postId} не найден и не может быть удалён");
-            }
-        }
+			var deleted = await _postRepository.DeletePost(postId, token);
 
-        public async Task SavePost(PostEditDTO post, Guid userId, CancellationToken token = default)
-        {
-            if (post.Id < 0) throw new ValidationException("ID должен быть положительным целым числом");
-
-            if (post.Id > 0 && await IsPostOwner(post.Id, userId, token) == false) throw new ForbiddenException("Недостаточно прав для редактирования поста");
-
-            try
-            {
-                await _postRepository.SavePost(post, userId, token);
-            }
-            catch (InvalidOperationException)
-            {
-                throw new NotFoundException($"Пост с ID {post.Id} не найден и не может быть отредактирован");
-            }
+			if (deleted == false) throw new NotFoundException($"Пост с ID {postId} не найден и не может быть удалён");
         }
 
         /// <summary>

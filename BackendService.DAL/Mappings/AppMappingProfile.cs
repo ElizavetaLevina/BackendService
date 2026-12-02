@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using BackendService.Common.DTO;
 using BackendService.DAL.Models;
 using Shared.Contracts.DTO;
@@ -33,12 +33,14 @@ namespace BackendService.DAL.Mappings
                 .ForMember(c => c.StringData, opt => opt.MapFrom(c => Convert.ToBase64String(c.Data)));
 
             CreateMap<PostPendingEditDTO, PostPendingEntity>()
-                .ForMember(d => d.Id, opt => opt.Ignore())
-                .ForMember(d => d.DateCreate, opt => opt.Ignore())
-                .ForMember(d => d.DateModerate, opt => opt.Ignore())
-                .ForMember(d => d.Status, opt => opt.Ignore())
-                .ForMember(d => d.RejectionReason, opt => opt.Ignore())
-                .ForMember(d => d.UserId, opt => opt.Ignore());
+	            .ForMember(d => d.Id, opt => opt.Ignore())
+	            .ForMember(d => d.DateCreate, opt => opt.Ignore())
+	            .ForMember(d => d.DateModerate, opt => opt.Ignore())
+	            .ForMember(d => d.Status, opt => opt.Ignore())
+	            .ForMember(d => d.RejectionReason, opt => opt.Ignore())
+	            .ForMember(d => d.UserId, opt => opt.Ignore())
+	            .ForMember(d => d.RetryCount, opt => opt.Ignore())
+                .ForMember(d => d.MessageStatus, opt => opt.Ignore());
 
             CreateMap<PostPendingEntity, PostPendingEditDTO>();
 
@@ -52,6 +54,12 @@ namespace BackendService.DAL.Mappings
                 .ForMember(d => d.Id, opt => opt.MapFrom(c => c.PostId))
                 .ForMember(d => d.Tags, opt => opt.MapFrom(c => c.TagIds))
                 .ForMember(d => d.Images, opt => opt.MapFrom(c => c.ImageIds));
+
+            CreateMap<CommentEvent, CommentEntity>()
+                .ForMember(d => d.Id, opt => opt.Ignore())
+                .ForMember(d => d.Post, opt => opt.Ignore())
+                .ForMember(d => d.ParentComment, opt => opt.Ignore())
+                .ForMember(d => d.Replies, opt => opt.Ignore());
         }
     }
 }

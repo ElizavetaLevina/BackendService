@@ -1,10 +1,9 @@
-﻿using BackendService.BLL.Interfaces;
+using BackendService.API.Filters;
+using BackendService.BLL.Interfaces;
 using BackendService.Common.DTO;
-using BackendService.Common.Exceptions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Swashbuckle.AspNetCore.Annotations;
-using System.Security.Claims;
 
 namespace BackendService.API.Controllers
 {
@@ -19,16 +18,18 @@ namespace BackendService.API.Controllers
         /// <summary>
         /// Получение списка постов
         /// </summary>
+        /// <param name="pageRequest">Параметры пагинации</param>
         /// <param name="token">токен отмены</param>
         /// <returns>список постов</returns>
-        [SwaggerOperation(Summary = "Получение списка постов", Description = "Возвращает список всех постов из базы данных")]
-        [SwaggerResponse(200, "Успешный ответ", typeof(IReadOnlyList<PostDTO>))]
+        [SwaggerOperation(Summary = "Получение списка постов", Description = "Возвращает страницу постов из базы данных")]
+        [SwaggerResponse(200, "Успешный ответ", typeof(PagedResult<PostDTO>))]
+        [SwaggerResponse(400, "Неверные параметры пагинации")]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "UserRead")]
         [HttpGet("list")]
-        public async Task<ActionResult<IReadOnlyList<PostDTO>>> GetPosts(CancellationToken token = default)
+        public async Task<ActionResult<PagedResult<PostDTO>>> GetPosts([FromQuery] PageRequest pageRequest, CancellationToken token = default)
         {
-            return Ok(await _postLogic.GetPosts(token));
+            return Ok(await _postLogic.GetPosts(pageRequest, token));
         }
 
         /// <summary>
@@ -61,11 +62,12 @@ namespace BackendService.API.Controllers
         [SwaggerResponse(404, "Пост с указанным ID не найден")]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "UserEdit")]
+        [UserIdFilter]
         [HttpDelete("{postId}")]
         public async Task<ActionResult> DeletePost(int postId, CancellationToken token = default)
         {
-            var userId = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new ForbiddenException("User ID не найден в claims");
-            await _postLogic.DeletePost(postId, Guid.Parse(userId), token);
+            var userId = (Guid)HttpContext.Items["UserId"]!;
+            await _postLogic.DeletePost(postId, userId, token);
             return NoContent();
         }
 
@@ -76,15 +78,16 @@ namespace BackendService.API.Controllers
         /// <param name="token">токен отмены</param>
         /// <returns>созданный пост</returns>
         [SwaggerOperation(Summary = "Создание поста", Description = "Создаёт пост")]
-        [SwaggerResponse(200, "Пост успешно создан", typeof(PostPendingEditDTO))]
+        [SwaggerResponse(201, "Пост успешно создан", typeof(PostPendingEditDTO))]
         [SwaggerResponse(400, "Неверные данные поста")]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "UserEdit")]
+        [UserIdFilter]
         [HttpPost]
         public async Task<ActionResult<PostPendingEditDTO>> CreatePost(PostPendingEditDTO post, CancellationToken token = default)
         {
-            var userId = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new ForbiddenException("User ID не найден в claims");
-            return Ok(await _postPendingLogic.SavePostPending(post, Guid.Parse(userId), token));
+            var userId = (Guid)HttpContext.Items["UserId"]!;
+            return StatusCode(StatusCodes.Status201Created, await _postPendingLogic.SavePostPending(post, userId, token));
         }
 
         /// <summary>
@@ -99,11 +102,12 @@ namespace BackendService.API.Controllers
         [SwaggerResponse(404, "Пост с указанным ID не найден")]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "UserEdit")]
+        [UserIdFilter]
         [HttpPut]
         public async Task<ActionResult<PostPendingEditDTO>> UpdatePost(PostPendingEditDTO post, CancellationToken token = default)
         {
-            var userId = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new ForbiddenException("User ID не найден в claims");
-            return Ok(await _postPendingLogic.SavePostPending(post, Guid.Parse(userId), token));
+            var userId = (Guid)HttpContext.Items["UserId"]!;
+            return Ok(await _postPendingLogic.SavePostPending(post, userId, token));
         }
 
         /// <summary>
@@ -119,7 +123,7 @@ namespace BackendService.API.Controllers
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "UserRead")]
         [HttpGet("images/list")]
-        public async Task<ActionResult<IReadOnlyList<ImageViewDTO>>> GetPostImages(int postId, CancellationToken token = default)
+        public async Task<ActionResult<IReadOnlyList<ImageViewDTO>>> GetPostImages([FromQuery] int postId, CancellationToken token = default)
         {
             var images = await _imageLogic.GetPostImages(postId, token);
 
@@ -138,11 +142,12 @@ namespace BackendService.API.Controllers
         [SwaggerResponse(404, "Картинка с указанным ID не найдена")]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "UserEdit")]
+        [UserIdFilter]
         [HttpDelete("image/{imageId}")]
         public async Task<ActionResult> DeleteImage(int imageId, CancellationToken token = default)
         {
-            var userId = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new ForbiddenException("User ID не найден в claims");
-            await _imageLogic.DeleteImage(imageId, Guid.Parse(userId), token);
+            var userId = (Guid)HttpContext.Items["UserId"]!;
+            await _imageLogic.DeleteImage(imageId, userId, token);
             return NoContent();
         }
 
@@ -154,15 +159,16 @@ namespace BackendService.API.Controllers
         /// <param name="token">токен отмены</param>
         /// <returns>загруженная картинка</returns>
         [SwaggerOperation(Summary = "Загрузка картинки", Description = "Загружает картинку для поста в базу данных")]
-        [SwaggerResponse(200, "Картинка успешно загружена")]
+        [SwaggerResponse(200, "Картинка успешно загружена", typeof(int))]
         [SwaggerResponse(400, "Неверные данные")]
         [SwaggerResponse(500, "Внутренняя ошибка сервера")]
         [Authorize(Policy = "UserEdit")]
+        [UserIdFilter]
         [HttpPost("image")]
-        public async Task<ActionResult<int>> CreateImage(IFormFile image, int postId, CancellationToken token = default)
+        public async Task<ActionResult<int>> CreateImage(IFormFile image,[FromQuery] int postId, CancellationToken token = default)
         {
-            var userId = HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new ForbiddenException("User ID не найден в claims");
-            var result = await _imageLogic.SaveImage(image, postId, Guid.Parse(userId), token);
+            var userId = (Guid)HttpContext.Items["UserId"]!;
+            var result = await _imageLogic.SaveImage(image, postId, userId, token);
             return Ok(result);
         }
     }

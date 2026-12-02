@@ -8,19 +8,22 @@ namespace BackendService.DAL.Repositories
 {
     public class ImageRepository(ApplicationDbContext dbContext, IMapper mapper) : IImageRepository
     {
-        readonly ApplicationDbContext _dbContext = dbContext;
-        readonly IMapper _mapper = mapper;
+        private readonly ApplicationDbContext _dbContext = dbContext;
+        private readonly IMapper _mapper = mapper;
 
         public async Task<List<ImageViewDTO>> GetPostImages(int postId, CancellationToken token = default)
         {
-            return await _mapper.ProjectTo<ImageViewDTO>(_dbContext.Images.Where(c => c.PostId == postId && c.Deleted == false).OrderBy(c => c.Id)).ToListAsync(token);
+			var query = _dbContext.Images.AsNoTracking().Where(c => c.PostId == postId && c.Deleted == false).OrderBy(c => c.Id);
+
+            return await _mapper.ProjectTo<ImageViewDTO>(query).ToListAsync(token);
         }
 
         public async Task DeleteImage(int imageId, CancellationToken token = default)
         {
-            var image = await _dbContext.Images.FirstAsync(c => c.Id == imageId, token);
-            image.Deleted = true;
-            await _dbContext.SaveChangesAsync(token);
+            await _dbContext.Images
+                .Where(c => c.Id == imageId)
+                .ExecuteUpdateAsync(c => c
+                    .SetProperty(x => x.Deleted, true), token);
         }        
 
         public async Task<int> SaveImage(byte[] data, int postId, CancellationToken token = default)
@@ -34,7 +37,11 @@ namespace BackendService.DAL.Repositories
 
         public async Task<int?> GetPostIdByImageId(int imageId, CancellationToken token = default)
         {
-            return (await _dbContext.Images.FirstOrDefaultAsync(c => c.Id == imageId, token))?.PostId;
+			return await _dbContext.Images
+                .AsNoTracking()
+                .Where(c => c.Id == imageId)
+                .Select(c => (int?)c.PostId)
+                .FirstOrDefaultAsync(token);
         }
     }
 }

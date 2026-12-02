@@ -1,8 +1,6 @@
 ﻿using BackendService.BLL.Consumers;
-using GreenPipes;
 using MassTransit;
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Shared.Contracts.DTO;
 
 namespace BackendService.API.Configurations
 {
@@ -12,7 +10,7 @@ namespace BackendService.API.Configurations
         {
             services.AddMassTransit(c =>
             {
-                c.AddConsumer<PostModeratedEventConsumer>();
+                c.AddConsumer<PostModeratedEventConsumer, PostModeratedEventConsumerDefinition>();
 
                 c.UsingRabbitMq((context, cfg) =>
                 {
@@ -22,18 +20,12 @@ namespace BackendService.API.Configurations
                         x.Username(configuration["RabbitMQ:UserName"]);
                         x.Password(configuration["RabbitMQ:Password"]);
                     });
-
-                    cfg.UseMessageRetry(x =>
-                    {
-                        x.Intervals(TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(2), TimeSpan.FromMinutes(10));
-						x.Handle<NpgsqlException>();
-						x.Handle<TimeoutException>();
-						x.Handle<DbUpdateException>();
-					});
-
+					cfg.Message<PostSubmittedForModeration>(x => x.SetEntityName("PostSubmittedForModeration"));
+    				cfg.Message<PostModeratedEvent>(x => x.SetEntityName("PostModeratedEvent"));
                     cfg.ConfigureEndpoints(context);
                 });
-            });
-        }
+            })
+			.AddMassTransitHostedService();
+		}
     }
 }
