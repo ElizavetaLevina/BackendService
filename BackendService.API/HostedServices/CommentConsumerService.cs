@@ -42,7 +42,7 @@ public class CommentConsumerService(
 				}
 				catch (ConsumeException ex) when (
 					!ex.Error.IsFatal && 
-					(ex.Error.Code is ErrorCode.Local_Transport or ErrorCode.Local_TimedOut or ErrorCode.Local_AllBrokersDown)
+					(ex.Error.Code is ErrorCode.Local_Transport or ErrorCode.Local_TimedOut or ErrorCode.Local_AllBrokersDown or ErrorCode.UnknownTopicOrPart)
 				)
 				{
 					_logger.LogError(ex, "Ошибка чтения сообщения из Kafka");
@@ -78,6 +78,11 @@ public class CommentConsumerService(
 		catch (OperationCanceledException) when (token.IsCancellationRequested)
 		{
 			// Остановка фонового сервиса
+		}
+		catch (Exception ex)
+		{
+			_logger.LogError(ex, "Ошибка фонового сервиса Kafka");
+			throw;
 		}
 		finally
 		{
