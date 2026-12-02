@@ -1,8 +1,11 @@
+using BackendService.BLL.Extensions;
 using BackendService.BLL.Interfaces;
+using FluentValidation;
 using Microsoft.Extensions.Logging;
 using Shared.Contracts.DTO;
 using Shared.Contracts.Exceptions;
 using System.Text.Json;
+using ValidationException = Shared.Contracts.Exceptions.ValidationException;
 
 namespace BackendService.BLL.Logics;
 
@@ -10,12 +13,14 @@ public class CommentConsumerLogic(
     ICommentRepository commentRepository,
     IProcessedMessageLogic messageLogic, 
     IUnitOfWork unitOfWork, 
+    IValidator<CommentEvent> validator,
     ILogger<CommentConsumerLogic> logger
 ) : ICommentConsumerLogic
 {
     private readonly ICommentRepository _commentRepository = commentRepository;
     private readonly IProcessedMessageLogic _messageLogic = messageLogic;
     private readonly IUnitOfWork _unitOfWork = unitOfWork;
+    private readonly IValidator<CommentEvent> _validator = validator;
     private readonly ILogger<CommentConsumerLogic> _logger = logger;
     private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
 
@@ -23,6 +28,9 @@ public class CommentConsumerLogic(
 	{
 		var comment = JsonSerializer.Deserialize<CommentEvent>(commentEvent, _jsonOptions)
             ?? throw new JsonException("Сообщение из Kafka пустое");
+
+        var result = await _validator.ValidateAsync(comment, token);
+        if (!result.IsValid) throw new ValidationException(result.Errors.ToErrorDictionary());
 
         if (await _messageLogic.HasMessage(comment.MessageId, token))
         {

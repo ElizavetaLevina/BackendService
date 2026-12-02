@@ -58,7 +58,7 @@ namespace BackendService.DAL.Models
         /// <summary>
         /// Пост
         /// </summary>
-        public virtual PostEntity Post { get; set; } = new();
+        public virtual PostEntity Post { get; set; } = null!;
 
         /// <summary>
         /// Родительский комментарий

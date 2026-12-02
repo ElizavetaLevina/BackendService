@@ -32,6 +32,6 @@ namespace BackendService.DAL.Models
 		[InverseProperty("Images")]
 
 		/// Пост
-		public virtual PostEntity Post { get; set; } = new();
+		public virtual PostEntity Post { get; set; } = null!;
     }
 }
