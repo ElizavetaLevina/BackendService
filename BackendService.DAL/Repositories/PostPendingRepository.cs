@@ -14,7 +14,7 @@ namespace BackendService.DAL.Repositories
         private readonly IMapper _mapper = mapper;
         private const int BatchSize = 50;
         
-		public async Task<List<PostPendingEditDTO>> GetPostsPendingNotPublishedBatch(CancellationToken token = default)
+		public async Task<List<PostPendingPublishDTO>> GetPostsPendingNotPublishedBatch(CancellationToken token = default)
 		{
 			var query = _dbContext.PostsPending
                 .AsNoTracking()
@@ -22,7 +22,7 @@ namespace BackendService.DAL.Repositories
                 .OrderBy(c => c.Id)
                 .Take(BatchSize);
 
-			return await _mapper.ProjectTo<PostPendingEditDTO>(query).ToListAsync(token);
+			return await _mapper.ProjectTo<PostPendingPublishDTO>(query).ToListAsync(token);
 		}
 
 		public async Task<PostPendingViewDTO?> GetPostPendingById(int postPendingId, CancellationToken token = default)
@@ -32,10 +32,10 @@ namespace BackendService.DAL.Repositories
             ).FirstOrDefaultAsync(c => c.Id == postPendingId, token);
         }
 
-        public async Task<bool> DeletePostPending(int postPendingId, CancellationToken token = default)
+        public async Task<bool> DeletePostPending(int postPendingId, Guid correlationId, CancellationToken token = default)
         {
             var result = await _dbContext.PostsPending
-                .Where(c => c.Id == postPendingId)
+                .Where(c => c.Id == postPendingId && c.MessageId == correlationId)
                 .ExecuteDeleteAsync(token);
 
             return result != 0;
@@ -57,21 +57,26 @@ namespace BackendService.DAL.Repositories
                 if (postPendingEntity is null) return null;
 
                 _mapper.Map(postPending, postPendingEntity);
+                postPendingEntity.MessageId = Guid.NewGuid();
                 postPendingEntity.Status = ModerationStatusEnum.Pending;
+                postPendingEntity.MessageStatus = MessageStatusEnum.Pending;
                 postPendingEntity.RejectionReason = null;
+                postPendingEntity.RetryCount = 0;
+                postPendingEntity.DateModerate = null;
             }
 
             await _dbContext.SaveChangesAsync(token);
             return _mapper.Map<PostPendingEditDTO>(postPendingEntity);
         }
 
-        public async Task<bool> UpdateModerationResult(PostModeratedEvent postModeratedEvent, CancellationToken token = default)
+        public async Task<bool> UpdateModerationResult(PostModeratedEvent postModeratedEvent, Guid correlationId, CancellationToken token = default)
         {
             var result = await _dbContext.PostsPending
-                .Where(c => c.Id == postModeratedEvent.PendingId)
+                .Where(c => c.Id == postModeratedEvent.PendingId && c.MessageId == correlationId)
                 .ExecuteUpdateAsync(c => c
                     .SetProperty(x => x.Status, postModeratedEvent.Status)
-                    .SetProperty(x => x.RejectionReason, postModeratedEvent.RejectionReason), token);
+                    .SetProperty(x => x.RejectionReason, postModeratedEvent.RejectionReason)
+                    .SetProperty(x => x.DateModerate, postModeratedEvent.DateModerate), token);
 
             return result != 0;
         }        

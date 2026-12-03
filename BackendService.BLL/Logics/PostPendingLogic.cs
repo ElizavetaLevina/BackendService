@@ -28,24 +28,29 @@ namespace BackendService.BLL.Logics
 			return result ?? throw new NotFoundException($"Пост с ID {postPending.Id} не найден и не может быть отредактирован");
 		}
 
-        public async Task<bool> TryApprovePost(int postPendingId, CancellationToken token = default)
+        public async Task<bool> TryApprovePost(int postPendingId, Guid? correlationId,CancellationToken token = default)
         {
 			var postPending = await GetPostPendingById(postPendingId, token);
             
             if (postPending == null) return false;
+
+            if (correlationId is not null && postPending.MessageId != correlationId)
+                return false;
             
 			var post = _mapper.Map<PostEditDTO>(postPending);
 			var added = await _postRepository.AddPost(post, postPending.UserId, token);
 
 			if (added == false) return false;
 
-			await DeletePostPending(postPending.Id, token);
+			await DeletePostPending(postPending.Id, correlationId.Value, token);
 			return true;
         }
 
-        public async Task<bool> TryRejectPost(PostModeratedEvent postModeratedEvent, CancellationToken token = default)
+        public async Task<bool> TryRejectPost(PostModeratedEvent postModeratedEvent, Guid? correlationId, CancellationToken token = default)
         {
-			return await _postPendingRepository.UpdateModerationResult(postModeratedEvent, token);
+            if (correlationId == null) return false;
+            
+            return await _postPendingRepository.UpdateModerationResult(postModeratedEvent, correlationId.Value, token);
         }
 
 		/// <summary>
@@ -67,13 +72,14 @@ namespace BackendService.BLL.Logics
 		/// Удаления поста
 		/// </summary>
 		/// <param name="postPendingId">Идентификатор поста для удаления</param>
+        /// <param name="correlationId">Идентификатор исходного сообщения</param>
 		/// <param name="token">Токен отмены</param>
 		/// <returns>Задача удаления</returns>
-		private async Task DeletePostPending(int postPendingId, CancellationToken token = default)
+		private async Task DeletePostPending(int postPendingId, Guid correlationId, CancellationToken token = default)
 		{
 			if (postPendingId <= 0) throw new ValidationException("ID должен быть положительным целым числом");
 
-			var deleted = await _postPendingRepository.DeletePostPending(postPendingId, token);
+			var deleted = await _postPendingRepository.DeletePostPending(postPendingId, correlationId,token);
 
 			if (deleted == false) throw new NotFoundException($"Пост с ID {postPendingId} не найден и не может быть удалён");
 		}
@@ -97,11 +103,14 @@ namespace BackendService.BLL.Logics
                 var pending = await _postPendingRepository.GetPostPendingById(postPendingId, token)
                     ?? throw new NotFoundException($"Пост с ID {postPendingId} не найден");
 
-                if (pending.Status == ModerationStatusEnum.Pending)
+                if (pending.Status == ModerationStatusEnum.Pending && pending.MessageStatus != MessageStatusEnum.Failed)
                     throw new ValidationException($"Пост с ID {postPendingId} находится на модерации, его нельзя отредактировать");
 
                 if (pending.UserId != userId)
                     throw new ForbiddenException("Недостаточно прав для редактирования поста");
+
+                if (pending.PostId != postId)
+                    throw new ValidationException("Нельзя изменить PostId существующего поста на модерации");
             }
             else if (postId is not null)
             {

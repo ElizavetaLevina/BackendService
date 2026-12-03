@@ -1,6 +1,5 @@
 ﻿using BackendService.Common.DTO;
 using Shared.Contracts.DTO;
-using Shared.Contracts.Enum;
 
 namespace BackendService.BLL.Interfaces
 {
@@ -11,7 +10,7 @@ namespace BackendService.BLL.Interfaces
         /// </summary>
         /// <param name="token">Токен отмены</param>
         /// <returns>Список постов</returns>
-        Task<List<PostPendingEditDTO>> GetPostsPendingNotPublishedBatch(CancellationToken token = default);
+        Task<List<PostPendingPublishDTO>> GetPostsPendingNotPublishedBatch(CancellationToken token = default);
 
 		/// <summary>
 		/// Получение поста на модерации по идентификатору
@@ -25,9 +24,10 @@ namespace BackendService.BLL.Interfaces
         /// Удаления поста
         /// </summary>
         /// <param name="postPendingId">Идентификатор поста для удаления</param>
+        /// <param name="correlationId">Идентификатор исходного сообщения</param>
         /// <param name="token">Токен отмены</param>
         /// <returns>Удален ли пост</returns>
-        Task<bool> DeletePostPending(int postPendingId, CancellationToken token = default);
+        Task<bool> DeletePostPending(int postPendingId, Guid correlationId, CancellationToken token = default);
 
         /// <summary>
         /// Добавление поста на модерацию
@@ -42,9 +42,10 @@ namespace BackendService.BLL.Interfaces
         /// Обновляет результат модерации поста на основе полученного события
         /// </summary>
         /// <param name="postModeratedEvent">Событие с результатом модерации</param>
+        /// <param name="correlationId">Идентификатор исходного сообщения</param>
         /// <param name="token">Токен отмены</param>
         /// <returns>Обновлен ли результат модерации</returns>
-        Task<bool> UpdateModerationResult(PostModeratedEvent postModeratedEvent, CancellationToken token = default);
+        Task<bool> UpdateModerationResult(PostModeratedEvent postModeratedEvent, Guid correlationId, CancellationToken token = default);
 
         /// <summary>
         /// Обновление статуса постов, отправленных на модерацию

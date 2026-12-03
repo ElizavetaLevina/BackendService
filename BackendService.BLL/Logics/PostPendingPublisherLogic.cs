@@ -27,7 +27,11 @@ namespace BackendService.BLL.Logics
 			{
 				try
 				{
-                    await _publishEndpoint.Publish(_mapper.Map<PostSubmittedForModeration>(post), parallelToken);
+                    await _publishEndpoint.Publish(
+						_mapper.Map<PostSubmittedForModeration>(post), 
+						context => context.MessageId = post.MessageId, 
+						parallelToken);
+						
 					publishedIds.Add(post.Id);
 				}
 				catch (Exception ex)

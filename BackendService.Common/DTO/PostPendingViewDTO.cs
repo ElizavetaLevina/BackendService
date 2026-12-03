@@ -30,6 +30,16 @@ namespace BackendService.Common.DTO
         public ModerationStatusEnum Status {get; set;}
 
         /// <summary>
+        /// Статус сообщения
+        /// </summary>
+        public MessageStatusEnum MessageStatus { get; set; }
+
+        /// <summary>
+        /// Идентификатор сообщения
+        /// </summary>
+        public Guid MessageId { get; set; }
+
+        /// <summary>
         /// Автор поста
         /// </summary>
         public Guid UserId { get; set; }

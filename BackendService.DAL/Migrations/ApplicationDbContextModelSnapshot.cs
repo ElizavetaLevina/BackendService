@@ -199,6 +199,10 @@ namespace BackendService.DAL.Migrations
                         .HasColumnType("integer[]")
                         .HasColumnName("image_ids");
 
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("message_id");
+
                     b.Property<int>("MessageStatus")
                         .HasColumnType("integer")
                         .HasColumnName("message_status");

@@ -40,7 +40,8 @@ namespace BackendService.DAL.Mappings
 	            .ForMember(d => d.RejectionReason, opt => opt.Ignore())
 	            .ForMember(d => d.UserId, opt => opt.Ignore())
 	            .ForMember(d => d.RetryCount, opt => opt.Ignore())
-                .ForMember(d => d.MessageStatus, opt => opt.Ignore());
+                .ForMember(d => d.MessageStatus, opt => opt.Ignore())
+                .ForMember(d => d.MessageId, opt => opt.Ignore());
 
             CreateMap<PostPendingEntity, PostPendingEditDTO>();
 
@@ -54,6 +55,14 @@ namespace BackendService.DAL.Mappings
                 .ForMember(d => d.Id, opt => opt.MapFrom(c => c.PostId))
                 .ForMember(d => d.Tags, opt => opt.MapFrom(c => c.TagIds))
                 .ForMember(d => d.Images, opt => opt.MapFrom(c => c.ImageIds));
+
+            CreateMap<PostPendingEntity, PostPendingPublishDTO>();
+
+            CreateMap<PostPendingPublishDTO, PostSubmittedForModeration>()
+                .ForMember(d => d.DateCreate, opt => opt.Ignore())
+                .ForMember(d => d.UserId, opt => opt.Ignore())
+                .ForMember(d => d.TagIds, opt => opt.Ignore())
+                .ForMember(d => d.ImageIds, opt => opt.Ignore());
 
             CreateMap<CommentEvent, CommentEntity>()
                 .ForMember(d => d.Id, opt => opt.Ignore())

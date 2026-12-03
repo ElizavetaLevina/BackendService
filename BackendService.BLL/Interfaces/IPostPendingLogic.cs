@@ -19,17 +19,19 @@ namespace BackendService.BLL.Interfaces
         /// Метод должен вызываться только внутри транзакции!
         /// </summary>
         /// <param name="postPendingId">Идентификатор поста для удаления</param>
+        /// <param name="correlationId">Идентификатор исходного сообщения</param>
         /// <param name="token">Токен отмены</param>
         /// <returns>Результат одобрения</returns>
-        Task<bool> TryApprovePost(int postPendingId, CancellationToken token = default);
+        Task<bool> TryApprovePost(int postPendingId, Guid? correlationId, CancellationToken token = default);
 
         /// <summary>
         /// Отклоняет пост после проверки сервисом модерации.
         /// Метод должен вызываться только внутри транзакции!
         /// </summary>
         /// <param name="postModeratedEvent">Событие с результатом модерации</param>
+        /// <param name="correlationId">Идентификатор исходного сообщения</param>
         /// <param name="token">Токен отмены</param>
         /// <returns>Результат отклонения</returns>
-        Task<bool> TryRejectPost(PostModeratedEvent postModeratedEvent, CancellationToken token = default);
+        Task<bool> TryRejectPost(PostModeratedEvent postModeratedEvent, Guid? correlationId, CancellationToken token = default);
     }
 }

@@ -2,6 +2,7 @@ using AutoMapper;
 using BackendService.BLL.Interfaces;
 using BackendService.BLL.Logics;
 using BackendService.Common.DTO;
+using GreenPipes;
 using MassTransit;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -40,9 +41,12 @@ namespace BackendService.Tests.Logics
         [Fact]
         public async Task PublishMessage_AllPostsPublished_MarksPublishedAndReturnsCount()
         {
-            var posts = new List<PostPendingEditDTO> { new() { Id = 1 }, new() { Id = 2 } };
+            var posts = new List<PostPendingPublishDTO> { new() { Id = 1 }, new() { Id = 2 } };
             _postPendingRepository.Setup(c => c.GetPostsPendingNotPublishedBatch(It.IsAny<CancellationToken>())).ReturnsAsync(posts);
-            _publishEndpoint.Setup(c => c.Publish(It.IsAny<PostSubmittedForModeration>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+            _publishEndpoint.Setup(c => c.Publish(
+                It.IsAny<PostSubmittedForModeration>(), 
+                It.IsAny<IPipe<PublishContext<PostSubmittedForModeration>>>(), 
+                It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
             _postPendingRepository.Setup(c => c.UpdateStatusPublishedPosts(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new HashSet<int> { 1, 2 });
 
@@ -56,19 +60,51 @@ namespace BackendService.Tests.Logics
         }
 
         [Fact]
+        public async Task PublishMessage_UsesStoredMessageId()
+        {
+            var post =  new PostPendingPublishDTO() { Id = 1, MessageId = Guid.NewGuid() };
+            var message = new PostSubmittedForModeration();
+            var context = new Mock<PublishContext<PostSubmittedForModeration>>();
+
+            _mapper.Setup(c => c.Map<PostSubmittedForModeration>(post)).Returns(message);
+            context.SetupProperty(c => c.MessageId);
+            _postPendingRepository.Setup(c => c.GetPostsPendingNotPublishedBatch(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new List<PostPendingPublishDTO> { post });
+            _publishEndpoint.Setup(c => c.Publish(
+                message, 
+                It.IsAny<IPipe<PublishContext<PostSubmittedForModeration>>>(), 
+                It.IsAny<CancellationToken>()))
+                .Returns((PostSubmittedForModeration msg, IPipe<PublishContext<PostSubmittedForModeration>> pipe, CancellationToken token) =>
+            pipe.Send(context.Object));
+            _postPendingRepository.Setup(c => c.UpdateStatusPublishedPosts(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new HashSet<int> { 1 });
+
+            var count = await _publisherLogic.PublishMessage();
+
+            Assert.Equal(1, count);
+            Assert.Equal(post.MessageId, context.Object.MessageId);
+        }
+
+        [Fact]
         public async Task PublishMessage_OnePublishFails_IncrementsRetryOnlyForFailed()
         {
-            var post1 = new PostPendingEditDTO { Id = 1 };
-            var post2 = new PostPendingEditDTO { Id = 2 };
+            var post1 = new PostPendingPublishDTO { Id = 1 };
+            var post2 = new PostPendingPublishDTO { Id = 2 };
             var message1 = new PostSubmittedForModeration();
             var message2 = new PostSubmittedForModeration();
 
             _postPendingRepository.Setup(c => c.GetPostsPendingNotPublishedBatch(It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new List<PostPendingEditDTO> { post1, post2 });
+                .ReturnsAsync(new List<PostPendingPublishDTO> { post1, post2 });
             _mapper.Setup(c => c.Map<PostSubmittedForModeration>(post1)).Returns(message1);
             _mapper.Setup(c => c.Map<PostSubmittedForModeration>(post2)).Returns(message2);
-            _publishEndpoint.Setup(c => c.Publish(message1, It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
-            _publishEndpoint.Setup(c => c.Publish(message2, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("Брокер недоступен"));
+            _publishEndpoint.Setup(c => c.Publish(
+                message1, 
+                It.IsAny<IPipe<PublishContext<PostSubmittedForModeration>>>(), 
+                It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
+            _publishEndpoint.Setup(c => c.Publish(
+                message2, 
+                It.IsAny<IPipe<PublishContext<PostSubmittedForModeration>>>(), 
+                It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("Брокер недоступен"));
             _postPendingRepository.Setup(c => c.UpdateStatusPublishedPosts(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new HashSet<int> { 1 });
 
@@ -85,7 +121,7 @@ namespace BackendService.Tests.Logics
         [Fact]
         public async Task PublishMessage_EmptyBatch_DoesNotChangeStatusesAndReturnsZero()
         {
-            _postPendingRepository.Setup(c => c.GetPostsPendingNotPublishedBatch(It.IsAny<CancellationToken>())).ReturnsAsync(new List<PostPendingEditDTO>());
+            _postPendingRepository.Setup(c => c.GetPostsPendingNotPublishedBatch(It.IsAny<CancellationToken>())).ReturnsAsync(new List<PostPendingPublishDTO>());
 
             var count = await _publisherLogic.PublishMessage();
 

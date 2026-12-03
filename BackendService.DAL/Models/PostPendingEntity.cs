@@ -40,6 +40,11 @@ namespace BackendService.DAL.Models
         public Guid UserId { get; set; }
 
         /// <summary>
+        /// Идентификатор сообщения
+        /// </summary>
+        public Guid MessageId { get; set; } = Guid.NewGuid();
+
+        /// <summary>
         /// Статус модерации
         /// </summary>
         public ModerationStatusEnum Status { get; set; } = ModerationStatusEnum.Pending;

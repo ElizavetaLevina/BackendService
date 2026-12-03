@@ -33,13 +33,13 @@ namespace BackendService.BLL.Consumers
             {
                 if (message.Status == ModerationStatusEnum.Approved)
                 {
-                    var result = await _postPendingLogic.TryApprovePost(message.PendingId, context.CancellationToken);
+                    var result = await _postPendingLogic.TryApprovePost(message.PendingId, context.CorrelationId, context.CancellationToken);
                     if (result == false)
                         _logger.LogInformation("Пост с ID {PendingId} не найден и не может быть сохранен (MessageId: {MessageId})", message.PendingId, context.MessageId);
                 }
                 else
                 {
-                    var result = await _postPendingLogic.TryRejectPost(message, context.CancellationToken);
+                    var result = await _postPendingLogic.TryRejectPost(message, context.CorrelationId, context.CancellationToken);
                     if (result == false)
                         _logger.LogInformation("Пост с ID {PendingId} не найден при обновлении статуса (MessageId: {MessageId})", message.PendingId, context.MessageId);
                 }

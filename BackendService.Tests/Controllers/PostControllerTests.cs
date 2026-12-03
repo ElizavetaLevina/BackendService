@@ -88,6 +88,56 @@ namespace BackendService.Tests.Controllers
         }
 
         [Fact]
+        public async Task SavePostPending_RejectedPost_ResetsModerationState()
+        {
+            using var scope = _factory.Services.CreateScope();
+            var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
+            var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            await using var transaction = await dbContext.Database.BeginTransactionAsync();
+
+            var userId = Guid.NewGuid();
+            var messageId = Guid.NewGuid();
+
+            var pending = new PostPendingEntity
+            {
+                Title = "Test",
+                TextPost = "Test",
+                UserId = userId,
+                MessageId = messageId,
+                Status = ModerationStatusEnum.Rejected,
+                MessageStatus = MessageStatusEnum.Sent,
+                RejectionReason = "Test reason",
+                RetryCount = 2,
+                DateModerate = DateTime.Now
+            };
+
+            dbContext.PostsPending.Add(pending);
+            await dbContext.SaveChangesAsync();
+
+            var post = new PostPendingEditDTO
+            {
+                Id = pending.Id,
+                Title = "Updated title",
+                TextPost = "Updated text"
+            };
+
+            await logic.SavePostPending(post, userId);
+
+            var result = await dbContext.PostsPending
+                .AsNoTracking()
+                .SingleAsync(c => c.Id == pending.Id);
+
+            Assert.NotEqual(messageId, result.MessageId);
+            Assert.NotEqual(Guid.Empty, result.MessageId);
+            Assert.Equal(ModerationStatusEnum.Pending, result.Status);
+            Assert.Equal(MessageStatusEnum.Pending, result.MessageStatus);
+            Assert.Null(result.RejectionReason);
+            Assert.Equal(0, result.RetryCount);
+            Assert.Null(result.DateModerate);
+        }
+
+        [Fact]
         public async Task RejectPost_StatusBecomesRejected()
         {
             var token = await KeycloakTokenHelper.GetToken("user-re-test", "user-re-test-pass");
@@ -107,15 +157,23 @@ namespace BackendService.Tests.Controllers
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
+            var correlationId = await _dbContext.PostsPending
+                .Where(c => c.Id == pendingId)
+                .Select(c => c.MessageId)
+                .SingleAsync();
+
             using var scope = _factory.Services.CreateScope();
             var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
 			var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-			var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = ModerationStatusEnum.Rejected, RejectionReason = "Test reason" };
-
+			var expEvent = new PostModeratedEvent {
+                PendingId = pendingId, 
+                Status = ModerationStatusEnum.Rejected, 
+                RejectionReason = "Test reason" 
+            };
 
             await unitOfWork.ExecuteInTransactionAsync(async() =>
             {
-                await logic.TryRejectPost(expEvent);
+                await logic.TryRejectPost(expEvent, correlationId);
             });
 
 			var result = await _dbContext.PostsPending.FindAsync(pendingId);
@@ -144,6 +202,11 @@ namespace BackendService.Tests.Controllers
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
+            var correlationId = await _dbContext.PostsPending
+                .Where(c => c.Id == pendingId)
+                .Select(c => c.MessageId)
+                .SingleAsync();
+
             using var scope = _factory.Services.CreateScope();
             var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
 			var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
@@ -151,7 +214,7 @@ namespace BackendService.Tests.Controllers
 
             await unitOfWork.ExecuteInTransactionAsync(async() =>
             {
-                await logic.TryApprovePost(pendingId);
+                await logic.TryApprovePost(pendingId, correlationId);
             });
 
 			var deletedPendingPost = await _dbContext.PostsPending.FindAsync(pendingId);
@@ -163,5 +226,38 @@ namespace BackendService.Tests.Controllers
             Assert.Equal("Test", approvedPost.Title);
         }
 
+        [Fact]
+        public async Task RejectPost_CorrelationIdMismatch_DoesNotChangeStatus()
+        {
+            var token = await KeycloakTokenHelper.GetToken("user-re-test", "user-re-test-pass");
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            var post = new PostPendingEditDTO
+            {
+                Title = "Test",
+                TextPost = "Test"
+            };
+
+            var content = new StringContent(JsonSerializer.Serialize(post), Encoding.UTF8, "application/json");
+
+            var response = await _client.PostAsync("api/Post", content);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+            var created = JsonSerializer.Deserialize<PostPendingEditDTO>(await response.Content.ReadAsStringAsync(), _jsonOptions);
+            var pendingId = created!.Id;
+
+            using var scope = _factory.Services.CreateScope();
+            var logic = scope.ServiceProvider.GetRequiredService<IPostPendingLogic>();
+            var expEvent = new PostModeratedEvent { PendingId = pendingId, Status = ModerationStatusEnum.Rejected, RejectionReason = "Test reason" };
+
+            var rejected = await logic.TryRejectPost(expEvent, Guid.NewGuid());
+
+            Assert.False(rejected);
+
+            var result = await _dbContext.PostsPending.FindAsync(pendingId);
+            Assert.NotNull(result);
+            Assert.Equal(ModerationStatusEnum.Pending, result.Status);
+            Assert.Null(result.RejectionReason);
+        }
     }
 }
